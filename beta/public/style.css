@@ -25,3 +25,6 @@
 
 /* v1.2 — repeats and invitations */
 .repeatnotice{padding:12px 14px;background:#eee8fb;border-radius:12px;color:#604699;font-size:13px;margin:12px 0}.invitationentry{display:block;width:100%;text-align:left;background:#f4efff;border-color:#e4daf6;color:var(--accent);font-weight:650;margin:10px 0 20px}.form .inviterow{display:flex;align-items:center;gap:12px;padding:10px;border:1px solid var(--line);border-radius:12px}.inviterow input{flex-shrink:0}.inviterow small,.inviterow b{display:block}.inviterow small{font-size:11px;color:var(--muted);font-weight:400}.inviterow:has(input:checked){background:#f5f0ff;border-color:#9c85d9}.inviterow:has(input:disabled){opacity:.7}.inviterow span{min-width:0;overflow-wrap:anywhere}
+
+/* v1.3 activity notification center */
+.activitynotice{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}.activitynotice .notificationrow{flex:1;min-width:0;border-bottom:0}.noticeicon{display:grid;place-items:center;flex-shrink:0;width:33px;height:33px;background:var(--soft);border-radius:11px;color:var(--accent);font-weight:750}.noticedismiss{font-size:12px;padding:8px;color:var(--accent);border:0}.alertbutton.hasalerts{background:var(--soft);color:var(--accent);font-weight:750;border-color:#d6c9f5}
