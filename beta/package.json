@@ -1,13 +1,13 @@
 {
   "name": "krugo-beta",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "private": true,
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check public/app.js && node --check public/discovery.js && node --test tests/discovery.test.cjs"
+    "check": "node --check admin.js && node --check public/admin-ui.js && node --check server.js && node --check public/app.js && node --check public/discovery.js && node --test tests/discovery.test.cjs"
   },
   "dependencies": {
     "express": "^5.1.0",
