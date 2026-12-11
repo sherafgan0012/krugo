@@ -1,9 +1,9 @@
 'use strict';
 // Only the public app shell is stored. Never cache authenticated API responses,
 // messages, user profiles, uploaded images, or any other private content.
-const CACHE='krugo-public-shell-354';
+const CACHE='krugo-public-shell-355';
 const SHELL='/';
-const ASSETS=['/app-icon-192.png?v=4','/theme-init.js?v=334','/style.css?v=354','/discovery.js?v=344','/images.js?v=333','/media-ui.js?v=346','/games-ui.js?v=350','/pilot-ui.js?v=352','/app.js?v=354'];
+const ASSETS=['/push-ui.js?v=355','/app-icon-192.png?v=4','/theme-init.js?v=334','/style.css?v=354','/discovery.js?v=344','/images.js?v=333','/media-ui.js?v=346','/games-ui.js?v=350','/pilot-ui.js?v=352','/app.js?v=355'];
 const publicRequest=url=>new Request(url,{credentials:'omit',cache:'reload',redirect:'error'});
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll([SHELL,...ASSETS].map(publicRequest));await self.skipWaiting()})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('krugo-public-shell-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
@@ -18,3 +18,6 @@ self.addEventListener('fetch',event=>{
    event.respondWith((async()=>{const cache=await caches.open(CACHE);const cached=await cache.match(req);if(cached)return cached;const response=await fetch(publicRequest(u.pathname+u.search));if(response.ok)await cache.put(req,response.clone());return response})());
  }
 });
+
+self.addEventListener('push',event=>{let p={};try{p=event.data?.json()||{}}catch{}const body=typeof p.body==='string'?p.body.slice(0,160):'У вас новые уведомления KruGo.';const tag=typeof p.tag==='string'&&/^krugo-[a-z0-9-]{1,32}$/.test(p.tag)?p.tag:'krugo-notice';event.waitUntil(self.registration.showNotification('KruGo',{body,tag,icon:'/app-icon-192.png?v=4',badge:'/app-icon-192.png?v=4',data:{type:'krugo-notifications'}}))});
+self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil((async()=>{const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});const client=windows.find(c=>new URL(c.url).origin===self.location.origin&&new URL(c.url).pathname==='/');if(client){await client.focus();client.postMessage({type:'krugo-notifications'})}else await self.clients.openWindow('/?notifications=1')})())});
