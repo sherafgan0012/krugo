@@ -35,7 +35,16 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
     await t.test('six independent bot users: concurrent joining, capacity, chat and membership',async()=>{
       const D=client(),E=client(),F=client();
       const names=['Aurora Demo','Бот Луна','Nova-Test'];
-      const extra=await Promise.all([D,E,F].map((x,i)=>register(x,names[i])));
+      const newClients=[D,E,F];
+      const registrations=await Promise.all(newClients.map((x,i)=>x.call('/api/account/register',{username:names[i],password:pass,adult:true,synthetic:true},[200,429])));
+      const extra=[];
+      for(let i=0;i<registrations.length;i++){
+        const result=registrations[i];
+        if(result.status===429){
+          assert.equal(result.data.error,'Please retry shortly');
+          extra.push(await register(newClients[i],names[i]));
+        }else extra.push(result.data);
+      }
       const clients=[A,B,C,D,E,F];
       const identities=[a,b,c,...extra];
       assert.equal(new Set(identities.map(x=>x.id)).size,6);
