@@ -94,5 +94,25 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       const logged=await B.call('/api/account/login',{username:'tester_beta',password:pass});assert.equal(logged.id,b.id);
       assert.ok((await admin.call('/api/admin/audit')).length>=3);
     });
+    await t.test('recovery, personal export and irreversible account deletion',async()=>{
+      const backup=await C.call('/api/account/recovery-code',{password:pass});
+      assert.match(backup.code,/^[a-f0-9]{64}$/);
+      const exported=await C.call('/api/account/export');
+      assert.equal(exported.profile[0].id,c.id);
+      assert.ok(!JSON.stringify(exported).includes('password_hash'));
+      assert.ok(!JSON.stringify(exported).includes('recovery_hash'));
+      await C.call('/api/logout',{});
+      const next='Fictional-recovered-password';
+      const recovered=await C.call('/api/account/recover',{username:'tester_gamma',code:backup.code,password:next});
+      assert.equal(recovered.id,c.id);
+      await C.call('/api/account/recover',{username:'tester_gamma',code:backup.code,password:next},401);
+      await C.call('/api/account/delete',{password:next,confirm:'NO'},400);
+      await C.call('/api/account/delete',{password:next,confirm:'DELETE'});
+      await C.call('/api/me',undefined,401);
+      await C.call('/api/account/login',{username:'tester_gamma',password:next},401);
+      await admin.call('/api/admin/action',{action:'restore_account',target_id:c.id,note:'Fictional test'},409);
+      const tombstone=await pool.query('SELECT username,password_hash,recovery_hash,account_deleted_at FROM beta_users WHERE id=$1',[c.id]);
+      assert.equal(tombstone.rows[0].username,null);assert.equal(tombstone.rows[0].password_hash,null);assert.ok(tombstone.rows[0].account_deleted_at);
+    });
   }finally{if(child)child.kill('SIGTERM');await pool.end()}
 });
