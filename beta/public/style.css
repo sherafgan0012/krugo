@@ -842,3 +842,18 @@ button.primary,button.secondary{min-height:var(--control);padding:9px 13px;font-
 }
 @media(max-width:360px){:root[data-palette=premium] .compactintro .introtitle h1{font-size:23px}:root[data-palette=premium] main{padding-inline:10px}}
 @media(prefers-reduced-motion:no-preference){:root[data-palette=premium] button{transition:filter .15s,background-color .15s,border-color .15s}}
+
+/* 3.1 — Group Arena, notifications and KruPoints */
+.gameintro{padding:4px 0 3px}.gameintro h2{margin:4px 0;font-size:23px;letter-spacing:-.03em}.gameintro p{font-size:13px;color:var(--muted)}
+.gameactionlabel{display:block;color:var(--accent);font-weight:750;margin-top:5px}
+.gamerequests{border:1px solid var(--line);border-radius:12px;padding:10px;display:grid;gap:8px}.gamerequests h3{margin:0;font-size:14px}
+.gamerequest{display:flex;flex-wrap:wrap;align-items:center;gap:7px}.gamerequest>div{flex:1;min-width:100px;overflow-wrap:anywhere}.gamerequest small{display:block;color:var(--muted);font-size:12px}.gamerequest button{font-size:12px;padding:7px}
+.gamenotice{display:flex;align-items:center;gap:10px;text-align:left;width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface,#fff)}
+.gamenotice>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}.gamenotice b,.gamenotice small{display:block}.gamenotice small{font-size:12px;color:var(--muted)}.gamenotice .gameactionlabel{color:var(--accent)}
+.gametoast{position:fixed;top:calc(var(--header-height,60px) + 10px);right:14px;z-index:18;width:min(385px,calc(100vw - 28px));padding:5px;border:1px solid var(--accent-border);border-radius:15px;background:var(--surface,#fff);box-shadow:0 10px 32px #0004}
+.gametoast .gamenotice{padding-right:33px;border:0;margin:0}.toastclose{position:absolute;right:9px;top:9px;padding:4px 8px;font-size:16px;background:transparent;border:0}
+.scoreentry{font-weight:750!important;color:var(--accent)!important}.scoreglyph{font-size:22px}
+.scorepage{max-width:760px;margin:auto}.scorehero{border:1px solid var(--accent-border);background:var(--soft);border-radius:19px;padding:22px;color:var(--ink)}.scorehero h1{font-size:30px;margin:6px 0;letter-spacing:-.04em}.scorehero p{color:var(--muted)}
+.scoretotals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:18px}.scoretotals div{border-radius:12px;border:1px solid var(--line);background:var(--surface,#fff);padding:14px}.scoretotals strong{font-size:30px;color:var(--accent);display:block;font-variant-numeric:tabular-nums}.scoretotals small{font-size:12px;color:var(--muted)}
+.scorerow{display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line);padding:11px 0}.scorerow .socialavatar{width:37px;height:37px;font-size:13px}.scorerank{font-size:13px;width:20px;text-align:center;color:var(--muted);flex-shrink:0}.scoremember{flex:1;min-width:0;overflow-wrap:anywhere}.scoremember small{display:block;font-size:12px;color:var(--muted)}.scorerow>strong{font-variant-numeric:tabular-nums;color:var(--accent);white-space:nowrap}.scorerecent{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}.scorerecent b{color:var(--accent)}.scorehow p{font-size:13px;line-height:1.55}.pointreward{display:flex;align-items:center;gap:12px;border:1px solid var(--accent-border);background:var(--soft);border-radius:14px;padding:15px;color:var(--accent)}.pointreward>span{font-size:30px}.pointreward b{font-size:22px;display:block}.pointreward small{font-size:12px;color:var(--muted)}
+@media(max-width:680px){.scorehero{padding:16px}.scoretotals div{padding:12px}.scoretotals strong{font-size:26px}.gameintro h2{font-size:21px}}
