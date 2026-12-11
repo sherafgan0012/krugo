@@ -2,7 +2,7 @@
   "id": "/",
   "name": "KruGo",
   "short_name": "KruGo",
-  "description": "Private beta — meet people through activities and group games",
+  "description": "Закрытая бета — встречи, общение и групповые игры",
   "start_url": "/?app=1",
   "scope": "/",
   "display": "standalone",
@@ -21,5 +21,6 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "lang": "ru"
 }
