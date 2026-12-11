@@ -1,7 +1,7 @@
 'use strict';
 // Only the public app shell is stored. Never cache authenticated API responses,
 // messages, user profiles, uploaded images, or any other private content.
-const CACHE='krugo-public-shell-350';
+const CACHE='krugo-public-shell-351';
 const SHELL='/';
 const ASSETS=['/theme-init.js?v=334','/style.css?v=350','/discovery.js?v=344','/images.js?v=333','/media-ui.js?v=346','/games-ui.js?v=350','/pilot-ui.js?v=333','/app.js?v=348'];
 const publicRequest=url=>new Request(url,{credentials:'omit',cache:'reload',redirect:'error'});
