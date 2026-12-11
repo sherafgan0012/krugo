@@ -891,7 +891,7 @@ button.primary,button.secondary{min-height:var(--control);padding:9px 13px;font-
 
 /* 3.3.2 — compact chips, consistent themes and restrained motion. */
 .compactcategories{gap:4px;padding-block:2px 4px}
-.compactcategories .category{min-height:28px;padding:4px 7px;font-size:10.5px;gap:3px;line-height:1.15}
+.compactcategories .category{min-height:34px;padding:6px 10px;font-size:12px;gap:4px;line-height:1.2}
 .compactcategories .category .uiicon{width:12px;height:12px}
 .compactcategories .category:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 :root[data-palette=orange]{--muted:#796759;--surface:#fffdf9;--input:#fffaf6;--surface-raised:#fff1e5;--accent-ink:#fff}
@@ -924,4 +924,4 @@ button.primary,button.secondary{min-height:var(--control);padding:9px 13px;font-
  button:not(:disabled):active{transform:scale(.98)}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}}
-@media(max-width:680px){.compactcategories .category{min-height:28px;padding:4px 6px;font-size:10.5px}.compactcategories .category .uiicon{width:11px;height:11px}}
+@media(max-width:680px){.compactcategories .category{min-height:34px;padding:6px 9px;font-size:12px}.compactcategories .category .uiicon{width:13px;height:13px}}
