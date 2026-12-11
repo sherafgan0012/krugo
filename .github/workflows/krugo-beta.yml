@@ -1,0 +1,40 @@
+name: KruGo beta checks
+on:
+  push:
+    paths:
+      - 'beta/**'
+      - '.github/workflows/krugo-beta.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: krugo_test
+          POSTGRES_PASSWORD: local_test_only
+          POSTGRES_DB: krugo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U krugo_test -d krugo_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: beta
+    env:
+      TEST_DATABASE_URL: postgresql://krugo_test:local_test_only@127.0.0.1:5432/krugo_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --omit=dev
+      - run: npm run check
+      - run: npm run test:integration
