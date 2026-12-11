@@ -732,3 +732,113 @@ button.primary,button.secondary{min-height:var(--control);padding:9px 13px;font-
 .gameactivityentry b,.gameactivityentry small{display:block;overflow-wrap:anywhere}
 .gameactivityentry b{font-size:14px}.gameactivityentry small{font-size:11px;margin-top:3px;color:var(--ink);font-weight:400}
 @media(max-width:680px){.convhead .gametoplevel{padding:7px 8px;min-height:36px}.convhead .chatmembersbutton{min-width:34px}.convhead .convtitle{min-width:0;flex:1}.convhead .convtitle b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.groupinboxheading .gameentry{min-height:38px}}
+
+/* 3.0 — Premium Dark. Isolated theme, existing light palettes remain available. */
+:root[data-palette=premium]{
+  color-scheme:dark;--bg:#15171c;--surface:#20232b;--surface-raised:#282c35;--input:#191c22;--ink:#f2f3f6;--muted:#aeb4c2;--line:#383d48;--soft:#302a27;--accent:#ffac70;--accent-ink:#26180f;--hero:#242630;--warm:#ffc18e;--hero-text:#d4d7e0;--hero-subtle:#f6b987;--accent-border:#875e43;--accent-meter:#ffac70;--radius:15px;
+}
+:root[data-palette=premium] body{background:var(--bg);color:var(--ink);font-weight:400}
+:root[data-palette=premium] :is(button,input,textarea,select){accent-color:var(--accent)}
+:root[data-palette=premium] :is(button,.field,.gamechoice,.filtertrigger,.appearanceentry,.profilemenurow,.threadrow,.pollcard,.panel,.card,.thread,.welcome-layout,.dialog,.empty,.convhead,.compose,footer){background:var(--surface);color:var(--ink);border-color:var(--line)}
+:root[data-palette=premium] header{background:#181b21f5;color:var(--ink);border-color:var(--line);backdrop-filter:blur(16px)}
+:root[data-palette=premium] .brand b{color:var(--ink)}
+:root[data-palette=premium] .brand b span{color:var(--accent)}
+:root[data-palette=premium] .mark{background:var(--accent);color:var(--accent-ink);box-shadow:none}
+:root[data-palette=premium] :is(.panel,.card,.thread,.welcome-layout,.dialog){box-shadow:0 6px 24px #00000018}
+:root[data-palette=premium] :is(.field,.searchwrap>.field,.composerrow textarea){background:var(--input);color:var(--ink);border-color:var(--line)}
+:root[data-palette=premium] :is(input,textarea)::placeholder{color:#969dac;opacity:1}
+:root[data-palette=premium] :is(button,input,select,textarea):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+:root[data-palette=premium] button:hover:not(:disabled){filter:brightness(1.09)}
+:root[data-palette=premium] :is(button.primary,.primary,.sendcircle,.compactcategories .category.active,.compactcategories .quicktoday.selected,.datefilters button.selected,.quick button.selected,.convhead .gametoplevel){background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+:root[data-palette=premium] :is(.secondary,.tag,.approvaltag,.hostbadge,.warn,.alertbutton,.menuicon,.noticeicon,.screenicon,.gameentry,.gameactivityentry,.gameprivate,.repeatnotice,.invitationentry,.feedbacklink,.eventbanner,.stayconnected,.datequick,.todaystrip,.filtertrigger.hasfilters){background:var(--soft);color:var(--accent);border-color:var(--accent-border)}
+:root[data-palette=premium] :is(.tag,.hostbadge,.approvaltag,.warn,.menuicon,.noticeicon,.screenicon){border-color:transparent}
+:root[data-palette=premium] :is(.backlink,.back,.nametap,.cardtitle,.welcomeappearance,.noticedismiss,.resetfilter,.filterclear){background:transparent;color:var(--accent);border:0}
+:root[data-palette=premium] :is(.cardtitle,.nametap){color:inherit}
+:root[data-palette=premium] a{color:var(--accent)}
+:root[data-palette=premium] :is(.muted,.cardplace,.groupcount,.gamehead small,.gamechoice small,.profilemenurow>span:last-child){color:var(--muted)}
+:root[data-palette=premium] .exploreintro{background:transparent;border:0;padding:4px 0 7px;border-radius:0;color:var(--ink)}
+:root[data-palette=premium] .exploreintro:before,:root[data-palette=premium] .exploreintro:after{display:none}
+:root[data-palette=premium] .exploreintro .locationline{color:var(--accent);margin-bottom:8px}
+:root[data-palette=premium] .exploreintro .locationline select{background:var(--bg);color:var(--accent);font-weight:650}
+:root[data-palette=premium] .exploreintro .locationline select option{background:var(--surface);color:var(--ink)}
+:root[data-palette=premium] .compactintro .introtitle h1{font-size:clamp(26px,3.8vw,36px);color:var(--ink);letter-spacing:-.045em}
+:root[data-palette=premium] .compactintro .introtitle p{color:var(--muted);font-size:12px}
+:root[data-palette=premium] .exploreintro .hostcta{background:var(--accent);color:var(--accent-ink);border-radius:11px;box-shadow:none}
+:root[data-palette=premium] .exploreintro.compactintro+.warn{background:var(--surface);color:var(--muted);border:1px solid var(--line);padding:7px 10px}
+:root[data-palette=premium] .compactcategories .category{color:var(--muted);background:var(--surface);border-color:var(--line)}
+:root[data-palette=premium] .compactcategories .quicktoday:not(.selected){color:var(--accent);background:var(--soft);border-color:var(--accent-border)}
+:root[data-palette=premium] .compactcategories .category.active,:root[data-palette=premium] .compactcategories .quicktoday.selected{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+:root[data-palette=premium] .compactcategories .category>span{background:none;color:inherit}
+:root[data-palette=premium] .activitycard{border-radius:16px;box-shadow:none}
+:root[data-palette=premium] .activitycard .body{padding:14px;gap:7px}
+:root[data-palette=premium] .activitycard .cardtitle{font-weight:720;letter-spacing:-.025em;font-size:18px}
+:root[data-palette=premium] .activityart{background:linear-gradient(125deg,#282b35,#343039);color:var(--accent)}
+:root[data-palette=premium] .activityart .artmark{background:#ffffff0b;border-color:#ffffff20}
+:root[data-palette=premium] .activityart .artshape{opacity:.22}
+:root[data-palette=premium] .activityart .pill{background:#17191feb;color:#f1eee9;border-color:#ffffff22}
+:root[data-palette=premium] .cardcover>.savebtn{background:#17191fe8;color:#f1eee9;border-color:#ffffff22}
+:root[data-palette=premium] .cardcover>.savebtn.saved{color:var(--accent);background:#17191f}
+:root[data-palette=premium] .banneravatar{border-color:var(--surface);box-shadow:0 4px 12px #0005}
+:root[data-palette=premium] .activitycard .capacity,:root[data-palette=premium] .capacity{background:var(--surface-raised)}
+:root[data-palette=premium] .capacity span{background:var(--accent)}
+:root[data-palette=premium] .spotstatus{color:#9fe0bb}
+:root[data-palette=premium] :is(.spotstatus.full,.spotstatus.closed){color:var(--muted)}
+:root[data-palette=premium] .fact{background:var(--input);border-color:var(--line)}
+:root[data-palette=premium] .profilecover{background:linear-gradient(125deg,#34313a,#45352c)}
+:root[data-palette=premium] .profilepanel>.socialavatar{border-color:var(--surface)}
+:root[data-palette=premium] .profilecounts{background:var(--input)}
+:root[data-palette=premium] .profilecounts b{color:var(--ink)}
+:root[data-palette=premium] .chatsegments{background:var(--input);border:1px solid var(--line)}
+:root[data-palette=premium] .chatsegments button{background:transparent;color:var(--muted);border:0}
+:root[data-palette=premium] .chatsegments button.selected{background:var(--surface-raised);color:var(--ink);box-shadow:none}
+:root[data-palette=premium] .threadrow.selected{background:var(--soft)}
+:root[data-palette=premium] .conv{background:var(--input)}
+:root[data-palette=premium] .bubble{background:var(--surface-raised);color:var(--ink);border-color:var(--line)}
+:root[data-palette=premium] .mine .bubble{background:#47352a;border-color:#61432e;color:#ffe9d9}
+:root[data-palette=premium] .chattools button{background:var(--surface);color:var(--muted);border-color:var(--line)}
+:root[data-palette=premium] .convhead .gametoplevel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+:root[data-palette=premium] .quick button,:root[data-palette=premium] .polloption{background:var(--surface);color:var(--ink);border-color:var(--line)}
+:root[data-palette=premium] .pollbar{background:#46382c}
+:root[data-palette=premium] .polloption.selected,:root[data-palette=premium] .reactionrow button.selected{background:var(--soft);border-color:var(--accent-border);color:var(--accent)}
+:root[data-palette=premium] .reactionrow button{background:transparent;color:var(--muted)}
+:root[data-palette=premium] .overlay{background:#08090bc7;backdrop-filter:blur(4px)}
+:root[data-palette=premium] .dialog{border:1px solid var(--line);border-radius:18px}
+:root[data-palette=premium] :is(.joinchoice,.filteroption,.inviterow):has(input:checked){background:var(--soft);border-color:var(--accent-border);color:var(--ink)}
+:root[data-palette=premium] .paletteoption[aria-pressed=true]{background:var(--soft);border-color:var(--accent)}
+:root[data-palette=premium] .error{color:#ffb0bb}
+:root[data-palette=premium] .deletegroup{color:#ffb0bb!important;border-color:#77434b!important;background:#342328!important}
+:root[data-palette=premium] .deleteaccount{color:#ffb0bb;border-color:#77434b;background:#342328}
+:root[data-palette=premium] :is(.alertcount,.filtercount,.unread){background:var(--accent);color:var(--accent-ink);border-color:var(--surface)}
+:root[data-palette=premium] footer{background:#1b1e25;border-color:var(--line)}
+:root[data-palette=premium] footer button{background:transparent;color:var(--muted);border:0}
+:root[data-palette=premium] footer button.active{background:var(--soft);color:var(--accent)}
+:root[data-palette=premium] footer button[data-tab=create] svg{background:var(--accent);color:var(--accent-ink)}
+:root[data-palette=premium] .welcome-layout{border-radius:22px;overflow:hidden}
+:root[data-palette=premium] .welcome-hero{background:radial-gradient(ellipse at 70% 22%,#564033 0%,#292930 45%,#20232b 75%);border-right:1px solid var(--line)}
+:root[data-palette=premium] .welcome-brand .mark{background:var(--accent);color:var(--accent-ink)}
+:root[data-palette=premium] .welcome-brand b{color:var(--ink)}
+:root[data-palette=premium] .welcome-orbit{border-color:#ffac7038}
+:root[data-palette=premium] .welcome-tile{background:#35333a;color:var(--accent);border:1px solid #ffffff25;box-shadow:none}
+:root[data-palette=premium] .wt-social{background:var(--accent);color:var(--accent-ink)}
+:root[data-palette=premium] .welcome-layout .login{background:var(--surface)}
+:root[data-palette=premium] .welcome-layout .accounttabs{background:var(--input);color:var(--muted)}
+:root[data-palette=premium] .welcome-layout .accounttabs button{background:transparent;color:var(--muted)}
+:root[data-palette=premium] .welcome-layout .accounttabs button.primary{background:var(--surface-raised);color:var(--ink);box-shadow:none}
+:root[data-palette=premium] .gamechoice{min-height:84px;padding:13px;border-radius:13px;gap:12px}
+:root[data-palette=premium] .gamechoice[data-kind=impostor]{background:#302b41;border-color:#554969}
+:root[data-palette=premium] .gamechoice[data-kind=mission]{background:#3a2b24;border-color:#76543b}
+:root[data-palette=premium] .gamechoice[data-kind=codebreaker]{background:#213937;border-color:#3a615c}
+:root[data-palette=premium] .gamechoice[data-kind] .gameicon{width:46px;height:46px;background:#ffffff0d;color:#fff}
+:root[data-palette=premium] .gamechoice[data-kind] small{color:#d4d8e1}
+:root[data-palette=premium] .gamechoice[data-kind] b{font-size:16px;letter-spacing:-.02em}
+@media(min-width:1050px){:root[data-palette=premium] footer{background:#181b21}:root[data-palette=premium] main{padding-top:22px}}
+@media(max-width:680px){
+ :root[data-palette=premium] main{padding-inline:13px}
+ :root[data-palette=premium] .compactintro .introtitle h1{font-size:26px}
+ :root[data-palette=premium] .activitycard .body{padding:12px}
+ :root[data-palette=premium] .activitycard .cardtitle{font-size:17px}
+ :root[data-palette=premium] .welcome-hero{border-right:0;border-bottom:1px solid var(--line)}
+ :root[data-palette=premium] .gamechoice{min-height:76px;padding:11px}
+}
+@media(max-width:360px){:root[data-palette=premium] .compactintro .introtitle h1{font-size:23px}:root[data-palette=premium] main{padding-inline:10px}}
+@media(prefers-reduced-motion:no-preference){:root[data-palette=premium] button{transition:filter .15s,background-color .15s,border-color .15s}}
