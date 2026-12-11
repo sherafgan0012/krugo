@@ -7,12 +7,13 @@
   },
   "scripts": {
     "start": "node server.js",
-    "check": "node --check pilot.js && node --check public/sw.js && node --check public/pilot-ui.js && node --check game-extras.js && node --check games.js && node --check public/games-ui.js && node --check media.js && node --check public/images.js && node --check public/media-ui.js && node --check privacy.js && node --check accounts.js && node --check admin.js && node --check badges.js && node --check public/admin-ui.js && node --check server.js && node --check public/app.js && node --check public/discovery.js && node --test tests/discovery.test.cjs && node --test tests/accounts.test.cjs && node --test tests/media.test.cjs && node --test tests/games.test.cjs && node --test tests/game-extras.test.cjs",
+    "check": "node --check push.js && node --check public/push-ui.js && node --check pilot.js && node --check public/sw.js && node --check public/pilot-ui.js && node --check game-extras.js && node --check games.js && node --check public/games-ui.js && node --check media.js && node --check public/images.js && node --check public/media-ui.js && node --check privacy.js && node --check accounts.js && node --check admin.js && node --check badges.js && node --check public/admin-ui.js && node --check server.js && node --check public/app.js && node --check public/discovery.js && node --test tests/discovery.test.cjs && node --test tests/accounts.test.cjs && node --test tests/media.test.cjs && node --test tests/games.test.cjs && node --test tests/game-extras.test.cjs && node --test tests/push.test.cjs",
     "test:integration": "node --test tests/integration.test.cjs"
   },
   "dependencies": {
     "express": "^5.1.0",
     "pg": "^8.13.1",
-    "sharp": "0.35.6"
+    "sharp": "0.35.6",
+    "web-push": "^3.6.7"
   }
 }

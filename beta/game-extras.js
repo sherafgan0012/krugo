@@ -32,10 +32,11 @@ async function notify(c,id,uid,s,kind){
 }
 async function award(c,id,s){if(s.phase!=='finished')return;for(const uid of s.players)await c.query("INSERT INTO beta_game_points(event_id,game_key,user_id,kind,points) VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING",[id,key(s),uid,s.kind,score(s,uid)])}
 async function clear(c,id){for(const table of ['beta_game_notices','beta_game_requests','beta_game_points'])await c.query('DELETE FROM '+table+' WHERE event_id=$1',[id])}
+const gameNoticeSQL="SELECT * FROM (SELECT n.id::text AS notice_key,n.event_id,e.title,n.kind,n.game_kind,1 AS count,n.created_at,COALESCE(NULLIF(actor.display_name,''),actor.alias) AS requester FROM beta_game_notices n JOIN beta_users actor ON actor.id=n.actor_id JOIN beta_events e ON e.id=n.event_id JOIN beta_members m ON m.event_id=e.id AND m.user_id=n.user_id JOIN beta_games g ON g.event_id=e.id WHERE n.user_id=$1 AND n.read_at IS NULL AND e.deleted_at IS NULL AND n.created_at>now()-interval '24 hours' AND COALESCE((g.state->>'started')::bigint,(g.state->>'created')::bigint) > extract(epoch FROM now()-interval '24 hours')*1000 AND n.game_key=COALESCE(g.state->>'id',g.state->>'created') AND g.state->>'phase'<>'cancelled' AND (n.kind='game_finished' OR g.state->>'phase'<>'finished') AND (g.state->>'phase'<>'lobby' OR (g.state->>'created')::bigint > extract(epoch FROM now()-interval '10 minutes')*1000) AND (n.kind<>'game_invite' OR g.state->>'phase'='lobby' AND NOT (COALESCE(g.state->'declined','[]'::jsonb) ? $1)) AND "+noBlock('$1','n.actor_id')+") q ORDER BY created_at DESC LIMIT 50";
 function register(app,pool,auth,member){
  app.get('/api/game-notifications',auth,async(req,res)=>{
   const uid=req.user.id;
-  const q=await pool.query("SELECT * FROM (SELECT n.id::text AS notice_key,n.event_id,e.title,n.kind,n.game_kind,1 AS count,n.created_at,COALESCE(NULLIF(actor.display_name,''),actor.alias) AS requester FROM beta_game_notices n JOIN beta_users actor ON actor.id=n.actor_id JOIN beta_events e ON e.id=n.event_id JOIN beta_members m ON m.event_id=e.id AND m.user_id=n.user_id JOIN beta_games g ON g.event_id=e.id WHERE n.user_id=$1 AND n.read_at IS NULL AND e.deleted_at IS NULL AND n.created_at>now()-interval '24 hours' AND COALESCE((g.state->>'started')::bigint,(g.state->>'created')::bigint) > extract(epoch FROM now()-interval '24 hours')*1000 AND n.game_key=COALESCE(g.state->>'id',g.state->>'created') AND g.state->>'phase'<>'cancelled' AND (n.kind='game_finished' OR g.state->>'phase'<>'finished') AND (g.state->>'phase'<>'lobby' OR (g.state->>'created')::bigint > extract(epoch FROM now()-interval '10 minutes')*1000) AND (n.kind<>'game_invite' OR g.state->>'phase'='lobby' AND NOT (COALESCE(g.state->'declined','[]'::jsonb) ? $1)) AND "+noBlock('$1','n.actor_id')+") q ORDER BY created_at DESC LIMIT 50",[uid]);res.json(q.rows)
+  const q=await pool.query(gameNoticeSQL,[uid]);res.json(q.rows)
  });
  app.post('/api/game-notifications/read',auth,async(req,res)=>{const id=req.body?.id;if(typeof id!=='string'||!/^\d{1,18}$/.test(id))return res.status(400).json({error:'Invalid notification'});await pool.query('UPDATE beta_game_notices SET read_at=now() WHERE id=$1 AND user_id=$2',[id,req.user.id]);res.json({ok:true})});
  app.get('/api/events/:id/scoreboard',auth,member,async(req,res)=>{
@@ -46,4 +47,4 @@ function register(app,pool,auth,member){
   res.json({members:q.rows,total,recent})
  });
 }
-module.exports={migrate,register,key,score,request,dismiss,resolve,requestInfo,notify,award,clear};
+module.exports={migrate,register,gameNoticeSQL,key,score,request,dismiss,resolve,requestInfo,notify,award,clear};
