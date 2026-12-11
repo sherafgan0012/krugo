@@ -3,19 +3,22 @@
 const sharp=require('sharp');
 const MAX_BYTES=150*1024;
 const sizes={cover:[1200,400],avatar:[256,256]};
+let decoding=0;
 const validId=x=>typeof x==='string'&&/^[a-zA-Z0-9-]{1,70}$/.test(x);
 async function normalize(value,kind){
  if(value===null)return null;
  if(typeof value!=='string'||value.length>Math.ceil(MAX_BYTES/3)*4+24||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value))throw Error('Use a prepared JPEG image');
  const input=Buffer.from(value.split(',')[1],'base64');
- if(!input.length||input.length>MAX_BYTES)throw Error('Image exceeds 150 KB');
+ if(input.length<4||input.length>MAX_BYTES||input[0]!==0xff||input[1]!==0xd8||input[2]!==0xff)throw Error('Invalid JPEG or image exceeds 150 KB');
  const [width,height]=sizes[kind];
+ if(decoding>=2)throw Error('Image processor busy');decoding++;try{
  const image=sharp(input,{limitInputPixels:1500000,failOn:'error'});
  const m=await image.metadata();
  if(m.format!=='jpeg'||m.width!==width||m.height!==height||m.pages>1)throw Error('Image dimensions or format invalid');
  const output=await image.rotate().resize(width,height,{fit:'fill'}).jpeg({quality:79,mozjpeg:true}).toBuffer();
  if(output.length>MAX_BYTES)throw Error('Image too large after compression');
  return output;
+ }finally{decoding--}
 }
 async function migrate(pool){await pool.query('ALTER TABLE beta_users ADD COLUMN IF NOT EXISTS photo_jpeg bytea; ALTER TABLE beta_events ADD COLUMN IF NOT EXISTS cover_jpeg bytea')}
 function register(app,pool,auth){
