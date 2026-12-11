@@ -43,6 +43,30 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       await B.call(route(event,'messages'));
       await B.call(route(event,'delete'),{},403);
     });
+    await t.test('test pictures, participant fallback and host-only covers',async()=>{
+      const sharp=require('sharp');
+      const jpeg=async(w,h)=>'data:image/jpeg;base64,'+(await sharp({create:{width:w,height:h,channels:3,background:'#bf6c35'}}).jpeg().toBuffer()).toString('base64');
+      const avatar=await jpeg(256,256),cover=await jpeg(1200,400);
+      await B.call('/api/media/avatar',{image:avatar},400);
+      await B.call('/api/media/avatar',{image:avatar,synthetic:true});
+      assert.equal((await B.call('/api/profile')).has_photo,true);
+      let e=(await A.call('/api/events')).find(e=>e.id===event);
+      assert.equal(e.has_cover,false);
+      assert.ok(e.participants.some(p=>p.id===b.id&&p.has_photo));
+      await B.call('/api/media/cover/'+event,{image:cover,synthetic:true},403);
+      await A.call('/api/media/cover/'+event,{image:cover,synthetic:true});
+      assert.equal((await B.call('/api/events')).find(e=>e.id===event).has_cover,true);
+      assert.equal((await fetch(base+'/api/media/cover/'+event)).status,401);
+      await B.call('/api/media/cover/'+event+'/report',{});
+      await A.call('/api/media/cover/'+event,{image:null});
+      assert.equal((await B.call('/api/events')).find(e=>e.id===event).has_cover,false);
+      await B.call('/api/media/avatar',{image:null});
+      assert.equal((await B.call('/api/profile')).has_photo,false);
+      let created=(await A.call('/api/events',{title:'Fictional cover test',cover,synthetic:true},201)).id;
+      assert.equal((await A.call('/api/events')).find(e=>e.id===created).has_cover,true);
+      await A.call(route(created,'delete'),{});
+      assert.equal((await pool.query('SELECT cover_jpeg IS NULL AS cleared FROM beta_events WHERE id=$1',[created])).rows[0].cleared,true);
+    });
     await t.test('chat, unread markers, polls and plan changes',async()=>{
       await A.call(route(event,'messages'),{message:'Fictional hello'},201);
       assert.ok((await B.call('/api/activity-notifications')).some(n=>n.event_id===event&&n.kind==='group_message'));
