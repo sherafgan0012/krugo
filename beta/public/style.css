@@ -522,3 +522,9 @@ h2{font-size:18px}
   .overlay:has(.filterform) .dialog{padding:15px 15px max(16px,env(safe-area-inset-bottom,0px))}
 }
 @media(max-width:360px){.compactintro .introtitle h1{font-size:23px}.paletteswatches i{width:16px}.paletteoption{gap:7px}}
+
+/* 2.3.1 — warm sunset orange */
+:root[data-palette=orange]{--accent:#c45113;--hero:#a63c0b;--soft:#fff1e5;--bg:#fffaf6;--ink:#34271f;--line:#f0e2d5;--warm:#ffc36e;--hero-text:#fff5e9;--hero-subtle:#ffe4c5;--accent-border:#e7ad84;--accent-meter:#e58a42}
+:root[data-palette=orange] .compactcategories .quicktoday:not(.selected){color:#95501f;background:#fff3dc;border-color:#f1ddba}
+:root[data-palette=orange] .wt-social{background:#ffdebd;color:#a63c0b}
+:root[data-palette=orange] .activitycard .capacity{background:#f5e8dc}
