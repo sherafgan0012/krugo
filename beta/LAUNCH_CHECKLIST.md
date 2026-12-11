@@ -37,3 +37,9 @@ Do not put real access codes, database credentials, private messages or personal
 - Private beta only: synthetic illustrations and non-identifying images, never real people or personal data. Confirmation is not a technical guarantee of anonymity.
 - The original file stays in the browser; the server validates and re-encodes canonical JPEGs (1200×400 covers or 256×256 avatars, maximum 150 KiB), behind authenticated routes. The group banner uses up to five actual, unblocked participant avatars. Owners can remove pictures; moderators can inspect/remove them; export and deletion include stored images.
 - Before real profile photographs are permitted: confirm Russian data-localization and legal operator arrangements, photo processing basis and notice/consent, appropriate permissions, reporting and moderation staffing, storage quotas, retention/backup erasure, review of risks from image content and metadata, and security testing. Never claim that these controls alone establish legal compliance.
+
+## Invite-only installation pilot
+- [ ] Verify manifest, icons, network-only service worker and install on actual Android/iOS devices.
+- [ ] Use fictional profiles, synthetic images and simulated activities only; do not collect real personal data or arrange real meetings before resolving Russian localization, operator and security obligations.
+- [ ] Configure the separate administrator access code before collecting pilot feedback. Feedback is one editable response per tester, exportable and deletable with the account.
+- [ ] Confirm free-tier capacity and acceptable cold-start latency; no uptime guarantee.
