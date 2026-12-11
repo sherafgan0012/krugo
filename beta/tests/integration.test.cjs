@@ -68,6 +68,8 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       assert.equal((await pool.query('SELECT cover_jpeg IS NULL AS cleared FROM beta_events WHERE id=$1',[created])).rows[0].cleared,true);
     });
     await t.test('member-only game lobby and cooperative codebreaker',async()=>{
+      await B.call('/api/pilot-feedback',{rating:5,category:'experience',comment:'Fictional test feedback',synthetic:true});assert.equal((await B.call('/api/pilot-feedback')).feedback.rating,5);
+      await B.call('/api/pilot-feedback',{rating:9,category:'idea',comment:'Invalid',synthetic:true},400);
       const endpoint=route(event,'game');
       await C.call(endpoint,undefined,403);
       await B.call(endpoint,{action:'create',kind:'codebreaker'},409);
