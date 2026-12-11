@@ -70,7 +70,14 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
     await t.test('member-only game lobby and cooperative codebreaker',async()=>{
       const endpoint=route(event,'game');
       await C.call(endpoint,undefined,403);
+      await B.call(endpoint,{action:'create',kind:'codebreaker'},409);
+      await B.call(endpoint,{action:'request',kind:'codebreaker'});
+      await B.call(endpoint,{action:'request',kind:'codebreaker'},409);
+      assert.ok((await A.call('/api/game-notifications')).some(n=>n.kind==='game_request'&&n.game_kind==='codebreaker'));
       await A.call(endpoint,{action:'create',kind:'codebreaker'});
+      assert.ok(!(await A.call('/api/game-notifications')).some(n=>n.kind==='game_request'));
+      assert.ok((await B.call('/api/game-notifications')).some(n=>n.kind==='game_invite'));
+      await C.call(route(event,'scoreboard'),undefined,403);
       await B.call(endpoint,{action:'join'});
       await A.call(endpoint,{action:'start'},409);
       await C.call(route(event,'join'),{});
@@ -78,6 +85,7 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       await C.call(endpoint,{action:'join'});
       await B.call(endpoint,{action:'start'},409);
       await A.call(endpoint,{action:'start'});
+      const notice=(await B.call('/api/game-notifications')).find(n=>n.kind==='game_started');assert.ok(notice);assert.equal(notice.game_kind,'codebreaker');await B.call('/api/game-notifications/read',{id:notice.notice_key});assert.ok(!(await B.call('/api/game-notifications')).some(n=>n.kind==='game_started'));
       for(let round=1;round<=3;round++){
         const views=await Promise.all([A,B,C].map(client=>client.call(endpoint)));
         assert.ok(views.every(v=>v.game.round===round&&!Object.hasOwn(v.game,'puzzles')));
@@ -85,7 +93,7 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
         const x=nums[0],y=nums[1]-x,z=nums[2]-y;
         await A.call(endpoint,{action:'guess',answer:''+x+y+z});
       }
-      const result=(await B.call(endpoint)).game;assert.equal(result.phase,'finished');assert.equal(result.solved,3);
+      const result=(await B.call(endpoint)).game;assert.equal(result.phase,'finished');assert.equal(result.solved,3);assert.equal(result.points,15);const scoreboard=await B.call(route(event,'scoreboard'));assert.equal(scoreboard.total.points,45);assert.equal(scoreboard.total.games,1);assert.equal(scoreboard.members.filter(m=>m.points===15).length,3);await B.call(endpoint,{action:'guess',answer:'123'},409);assert.equal((await B.call(route(event,'scoreboard'))).total.points,45);
       await C.call(route(event,'leave'),{});
       await C.call(endpoint,undefined,403);
     });
