@@ -126,6 +126,13 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       assert.equal((await get()).badge_level,5);
       await A.call(route(id,'delete'),{});
     });
+    await t.test('discussion groups are permanent, global, and have no meeting details',async()=>{
+      const id=(await A.call('/api/events',{title:'Fictional discussion',category:'discussion',capacity:20,city:'Saint Petersburg',date:'invalid-date',location:'Ignored meeting',area:'Ignored area',description:'Synthetic chat community'},201)).id;
+      const group=(await B.call('/api/events')).find(e=>e.id===id);
+      assert.equal(group.category,'discussion');assert.equal(group.discussion_only,true);assert.equal(group.city,'All cities');assert.equal(group.meeting_at,null);assert.equal(group.location,'');assert.equal(group.capacity,20);
+      await B.call(route(id,'join'),{});await B.call(route(id,'messages'),{message:'Synthetic discussion'},201);
+      await A.call(route(id,'plan'),{location:'Not a meeting'},409);await A.call(route(id,'delete'),{});
+    });
     await t.test('optimized bootstrap and safe public asset compression',async()=>{
       await client().call('/api/bootstrap',undefined,401);
       const boot=await A.call('/api/bootstrap');
