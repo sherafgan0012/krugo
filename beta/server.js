@@ -33,8 +33,24 @@ app.post('/api/events/:id/messages',auth,member,async(req,res)=>{const body=type
 app.get('/api/events/:id/members',auth,member,async(req,res)=>{let q=await pool.query('SELECT u.id,COALESCE(NULLIF(u.display_name,\'\'),u.alias) AS alias,u.avatar,(u.photo_jpeg IS NOT NULL) AS has_photo,(e.host=u.id) AS host,(u.id=$2) AS mine,EXISTS(SELECT 1 FROM beta_blocks b WHERE b.user_id=$2 AND b.target_id=u.id) AS blocked FROM beta_members m JOIN beta_users u ON u.id=m.user_id JOIN beta_events e ON e.id=m.event_id WHERE m.event_id=$1 ORDER BY (e.host=u.id) DESC NULLS LAST,u.alias',[req.params.id,req.user.id]);res.json(q.rows)});
 
 const hostOnly=async(req,res,next)=>{const q=await pool.query('SELECT 1 FROM beta_events WHERE id=$1 AND host=$2 AND deleted_at IS NULL',[req.params.id,req.user.id]);if(!q.rowCount)return res.status(403).json({error:'Host only'});next()};
+// Serialize capacity changes with joins and request approvals using the same event row lock.
+app.post('/api/events/:id/capacity',auth,async(req,res)=>{
+ const id=req.params.id,uid=req.user.id,capacity=req.body?.capacity;
+ if(!okId(id)||!Number.isInteger(capacity)||capacity<2||capacity>100)return res.status(400).json({error:'Choose a whole number from 2 to 100.'});
+ const c=await pool.connect();try{await c.query('BEGIN');
+ const e=(await c.query('SELECT host,completed_at FROM beta_events WHERE id=$1 AND deleted_at IS NULL FOR UPDATE',[id])).rows[0];
+ const fail=async(status,error,extra={})=>{await c.query('ROLLBACK');return res.status(status).json({error,...extra})};
+ if(!e)return await fail(404,'Group not found');
+ if(e.host!==uid)return await fail(403,'Host only');
+ if(e.completed_at)return await fail(409,'Group already completed');
+ const count=(await c.query('SELECT count(*)::int AS n FROM beta_members WHERE event_id=$1',[id])).rows[0].n;
+ if(capacity<count)return await fail(409,'Capacity cannot be lower than the current member count.',{member_count:count});
+ await c.query('UPDATE beta_events SET capacity=$1 WHERE id=$2',[capacity,id]);
+ await c.query('COMMIT');res.json({ok:true,capacity,count});
+ }catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}
+});
 async function discussionGuard(req,res,next){const q=await pool.query('SELECT discussion_only FROM beta_events WHERE id=$1',[req.params.id]);if(q.rows[0]?.discussion_only)return res.status(409).json({error:'Discussion groups do not have meetings'});next()}
-app.get('/api/events/:id/plan',auth,member,async(req,res)=>{const q=await pool.query("SELECT location,area,meeting_at,language,description,completed_at FROM beta_events WHERE id=$1",[req.params.id]);res.json(q.rows[0])});
+app.get('/api/events/:id/plan',auth,member,async(req,res)=>{const q=await pool.query("SELECT location,area,meeting_at,language,description,completed_at,capacity FROM beta_events WHERE id=$1",[req.params.id]);res.json(q.rows[0])});
 app.post('/api/events/:id/plan',auth,member,hostOnly,discussionGuard,async(req,res)=>{const b=req.body||{},location=textField(b.location,160),area=b.area===undefined?undefined:textField(b.area,60),changeDate=Object.hasOwn(b,'date'),meeting_at=dateValue(b.date);if(location===null)return res.status(400).json({error:'Meeting location must be 160 characters or fewer.'});if(area===null)return res.status(400).json({error:'Neighbourhood must be 60 characters or fewer.'});if(changeDate&&meeting_at===undefined)return res.status(400).json({error:'Choose today or a future date within one year, or leave it blank.'});const c=await pool.connect();try{await c.query('BEGIN');await c.query('UPDATE beta_events SET location=$1,meeting_at=CASE WHEN $2::boolean THEN $3::timestamptz ELSE meeting_at END,area=COALESCE($6,area) WHERE id=$4 AND host=$5 AND deleted_at IS NULL AND completed_at IS NULL',[location,changeDate,meeting_at??null,req.params.id,req.user.id,area??null]);await c.query("INSERT INTO beta_messages(event_id,user_id,body,kind) VALUES($1,$2,$3,'plan')",[req.params.id,req.user.id,'Meeting details updated']);await c.query('COMMIT');res.json({ok:true})}catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}});
 app.post('/api/events/:id/late',auth,member,discussionGuard,async(req,res)=>{const q=await pool.query("INSERT INTO beta_messages(event_id,user_id,body,kind) SELECT $1,$2,'I am running late','late' WHERE NOT EXISTS(SELECT 1 FROM beta_messages WHERE event_id=$1 AND user_id=$2 AND kind='late' AND sent_at>now()-interval '5 minutes') RETURNING id",[req.params.id,req.user.id]);if(!q.rowCount)return res.status(429).json({error:'Already notified recently'});res.json({ok:true})});
 const reactionOptions=['👍','❤️','😂','🎉'];

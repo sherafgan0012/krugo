@@ -67,6 +67,18 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       await admitted[0].call(route(small,'leave'),{});
       await refused[0].call(route(small,'join'),{});
       assert.equal((await A.call('/api/events')).find(e=>e.id===small).count,4);
+      await admitted[1].call(route(small,'capacity'),{capacity:5},403);
+      await A.call(route(small,'capacity'),{capacity:101},400);
+      await A.call(route(small,'capacity'),{capacity:4.5},400);
+      await A.call(route(small,'capacity'),{capacity:3},409);
+      assert.equal((await A.call(route(small,'capacity'),{capacity:5})).capacity,5);
+      await refused[1].call(route(small,'join'),{});
+      assert.equal((await A.call('/api/events')).find(e=>e.id===small).count,5);
+      await A.call(route(small,'capacity'),{capacity:4},409);
+      await refused[1].call(route(small,'leave'),{});
+      await A.call(route(small,'capacity'),{capacity:4});
+      assert.equal((await A.call('/api/events')).find(e=>e.id===small).capacity,4);
+      await refused[1].call(route(small,'join'),{},409);
       await A.call(route(small,'delete'),{});
       const full=(await D.call('/api/events',{title:'Fictional six-bot chat check',capacity:6,join_mode:'open'},201)).id;
       await Promise.all(clients.filter(x=>x!==D).map(x=>x.call(route(full,'join'),{})));
