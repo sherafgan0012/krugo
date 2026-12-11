@@ -28,3 +28,6 @@
 
 /* v1.3 activity notification center */
 .activitynotice{display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line);padding:4px 0}.activitynotice .notificationrow{flex:1;min-width:0;border-bottom:0}.noticeicon{display:grid;place-items:center;flex-shrink:0;width:33px;height:33px;background:var(--soft);border-radius:11px;color:var(--accent);font-weight:750}.noticedismiss{font-size:12px;padding:8px;color:var(--accent);border:0}.alertbutton.hasalerts{background:var(--soft);color:var(--accent);font-weight:750;border-color:#d6c9f5}
+
+/* v1.5 private account onboarding */
+.accounttabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:16px 0}.accounttabs button{padding:9px 5px;font-size:12px}.accountpanel h2{margin-bottom:5px}.accountpanel button{margin-top:8px}.accountpanel .muted{line-height:1.55}
