@@ -133,6 +133,20 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       await B.call(route(id,'join'),{});await B.call(route(id,'messages'),{message:'Synthetic discussion'},201);
       await A.call(route(id,'plan'),{location:'Not a meeting'},409);await A.call(route(id,'delete'),{});
     });
+    await t.test('host edits information and manages members with server authorization',async()=>{
+      const id=(await A.call('/api/events',{title:'Fictional host controls',category:'discussion',capacity:6},201)).id;
+      await B.call(route(id,'join'),{});
+      await B.call(route(id,'info'),{title:'Unauthorized',description:''},403);
+      await B.call(route(id,'remove-member'),{target:a.id},403);
+      await A.call(route(id,'info'),{title:'Updated fictional group',description:'New description'});
+      assert.equal((await B.call('/api/events')).find(e=>e.id===id).title,'Updated fictional group');
+      await A.call(route(id,'remove-member'),{target:a.id},400);
+      await A.call(route(id,'polls'),{kind:'general',question:'Fictional poll?',options:['A','B']},201);
+      await A.call(route(id,'remove-member'),{target:b.id});
+      await B.call(route(id,'messages'),undefined,403);
+      await B.call(route(id,'join'),{});
+      await A.call(route(id,'delete'),{});
+    });
     await t.test('optimized bootstrap and safe public asset compression',async()=>{
       await client().call('/api/bootstrap',undefined,401);
       const boot=await A.call('/api/bootstrap');
