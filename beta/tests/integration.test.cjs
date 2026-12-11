@@ -92,6 +92,33 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       await D.call(route(full,'delete'),{});
       assert.ok(!(await F.call('/api/events')).some(e=>e.id===full));
     });
+    await t.test('group achievements require age, distinct authors and active days; earned badges persist',async()=>{
+      const id=(await A.call('/api/events',{title:'Fictional achievement group',capacity:6},201)).id;
+      await B.call(route(id,'join'),{});
+      const get=async()=> (await A.call('/api/events')).find(e=>e.id===id).badges;
+      assert.equal((await get()).badge_level,0);
+      await pool.query("UPDATE beta_events SET created_at=now()-interval '11 days' WHERE id=$1",[id]);
+      assert.equal((await get()).badge_level,0);
+      await pool.query("INSERT INTO beta_messages(event_id,user_id,body,sent_at) SELECT $1,$2,'Fictional one-author chat',now()-i*interval '1 day' FROM generate_series(1,3) i",[id,a.id]);
+      assert.equal((await get()).badge_level,0);
+      await pool.query("INSERT INTO beta_messages(event_id,user_id,body,sent_at) VALUES($1,$2,'Fictional second author',now()-interval '1 day')",[id,b.id]);
+      assert.equal((await get()).badge_level,1);
+      await pool.query("UPDATE beta_events SET created_at=now()-interval '21 days' WHERE id=$1",[id]);
+      await pool.query("INSERT INTO beta_messages(event_id,user_id,body,sent_at) SELECT $1,$2,'Fictional chat',now()-i*interval '1 day' FROM generate_series(4,5) i",[id,b.id]);
+      assert.equal((await get()).badge_level,2);
+      await pool.query("UPDATE beta_events SET created_at=now()-interval '31 days' WHERE id=$1",[id]);
+      await pool.query("INSERT INTO beta_messages(event_id,user_id,body,sent_at) SELECT $1,$2,'Fictional chat',now()-i*interval '1 day' FROM generate_series(6,7) i",[id,b.id]);
+      assert.equal((await get()).badge_level,3);
+      await pool.query("UPDATE beta_events SET created_at=now()-interval '61 days' WHERE id=$1",[id]);
+      await pool.query("INSERT INTO beta_messages(event_id,user_id,body,sent_at) SELECT $1,$2,'Fictional chat',now()-i*interval '1 day' FROM generate_series(8,12) i",[id,b.id]);
+      assert.equal((await get()).badge_level,4);
+      await pool.query("UPDATE beta_events SET created_at=now()-interval '91 days' WHERE id=$1",[id]);
+      await pool.query("INSERT INTO beta_messages(event_id,user_id,body,sent_at) SELECT $1,$2,'Fictional chat',now()-i*interval '1 day' FROM generate_series(13,18) i",[id,b.id]);
+      assert.equal((await get()).badge_level,5);
+      await B.call(route(id,'leave'),{});
+      assert.equal((await get()).badge_level,5);
+      await A.call(route(id,'delete'),{});
+    });
     await t.test('optimized bootstrap and safe public asset compression',async()=>{
       await client().call('/api/bootstrap',undefined,401);
       const boot=await A.call('/api/bootstrap');
