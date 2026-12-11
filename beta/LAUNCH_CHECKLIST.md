@@ -32,3 +32,8 @@ GitHub Actions workflow: .github/workflows/krugo-beta.yml. It creates a disposab
 For local integration tests, supply TEST_DATABASE_URL pointing to an empty localhost database named krugo_test. The test refuses non-local or non-empty databases and never deletes deployed data.
 
 Do not put real access codes, database credentials, private messages or personal user records in the repository or test logs.
+
+## Image uploads (2.4)
+- Private beta only: synthetic illustrations and non-identifying images, never real people or personal data. Confirmation is not a technical guarantee of anonymity.
+- The original file stays in the browser; the server validates and re-encodes canonical JPEGs (1200×400 covers or 256×256 avatars, maximum 150 KiB), behind authenticated routes. The group banner uses up to five actual, unblocked participant avatars. Owners can remove pictures; moderators can inspect/remove them; export and deletion include stored images.
+- Before real profile photographs are permitted: confirm Russian data-localization and legal operator arrangements, photo processing basis and notice/consent, appropriate permissions, reporting and moderation staffing, storage quotas, retention/backup erasure, review of risks from image content and metadata, and security testing. Never claim that these controls alone establish legal compliance.
