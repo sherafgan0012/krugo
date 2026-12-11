@@ -528,3 +528,147 @@ h2{font-size:18px}
 :root[data-palette=orange] .compactcategories .quicktoday:not(.selected){color:#95501f;background:#fff3dc;border-color:#f1ddba}
 :root[data-palette=orange] .wt-social{background:#ffdebd;color:#a63c0b}
 :root[data-palette=orange] .activitycard .capacity{background:#f5e8dc}
+
+/* 2.3.2 — finishing pass: consistent scale, no layout changes */
+:root{--space-xs:4px;--space-sm:8px;--space-md:12px;--space-lg:16px;--control:42px}
+body{font-size:14px;line-height:1.45}
+h1,h2,h3{overflow-wrap:anywhere}
+h1{font-size:clamp(24px,3vw,32px);letter-spacing:-.04em}
+h2{font-size:18px;line-height:1.25}
+p{margin:6px 0}
+.error:empty,[data-dialog-error]:empty,[data-social-error]:empty{display:none;margin:0;padding:0}
+button,.field{line-height:1.35}
+button{border-radius:10px}
+button.primary,button.secondary{min-height:var(--control);padding:9px 13px;font-size:13px;font-weight:650}
+.form>button.primary,.createpage #create>.primary,.welcome-layout .form>.primary{min-height:44px}
+.field{min-height:var(--control);border-radius:10px}
+.form label>.field{margin:0}
+.form label small{font-size:12px;line-height:1.4}
+.form .check{min-height:28px;align-items:center}
+.form .check>input{flex-shrink:0;margin:0}
+.form .joinchoice{min-height:48px}
+.joinchoices{margin:0;gap:7px}
+.joinchoices legend{margin-bottom:7px;font-size:13px}
+.optional{padding-top:10px}
+.optional label{margin-top:10px}
+.warn{line-height:1.4;font-size:12px;margin:9px 0;padding:9px 11px}
+.exploreintro.compactintro+.warn{font-size:11px;line-height:1.4}
+.compactintro .introtitle{align-items:center}
+.compactintro .hostcta{min-height:38px;box-shadow:none;padding:8px 11px}
+.searchfilterrow{gap:8px}
+.searchfilterrow .discoverysearch,.filtertrigger{height:var(--control);min-height:var(--control);border-radius:11px}
+.filtertrigger{width:var(--control)}
+.searchwrap>.field{padding-block:10px;padding-left:40px}
+.searchwrap>.uiicon{left:12px;width:18px;height:18px}
+.compactcategories .category{min-height:34px}
+.compactcategories .category .uiicon{width:15px;height:15px}
+.compactsection{gap:8px}
+.compactsection h2{margin-bottom:1px}
+.compactsection .resetfilter{min-height:34px;padding:7px 4px;white-space:nowrap;flex-shrink:0}
+.activitycard .body{min-width:0}
+.activitycard .cardtitle{line-height:1.25;font-size:17px}
+.carddate{font-size:12px;line-height:1.3}
+.cardplace,.activitycard .hostline{font-size:12px;line-height:1.4}
+.cardtags{gap:4px}
+.cardtags .tag{font-size:11px;line-height:1.25}
+.cardgroup{font-size:12px;line-height:1.4}
+.spotstatus{font-size:11px}
+.cardactions{align-items:stretch}
+.cardactions button,.exploregrid .card .actions button{min-height:38px;padding:8px 10px;font-size:12px;line-height:1.3;border-radius:9px}
+.cardactions .primary{min-height:38px}
+.cardactions .tag{align-self:center}
+.cardcover>.savebtn{width:36px;height:36px;padding:0}
+.cardcover>.savebtn .uiicon{width:18px;height:18px}
+.detailpage{max-width:680px}
+.detailpage .card .art{height:clamp(125px,25vw,205px)}
+.detailpage .activityart .artmark{width:86px;height:86px;border-radius:25px}
+.detailpage .activityart .artmark .uiicon{width:45px;height:45px}
+.detailpage .body{padding:18px}
+.detailpage h1{font-size:clamp(23px,3.2vw,30px);margin:7px 0 10px}
+.detailpage .facts{gap:8px;margin:12px 0}
+.detailpage .fact{padding:10px;border-radius:10px;font-size:13px}
+.detailpage .fact small{font-size:11px}
+.detailpage .actions{gap:7px;margin-top:10px}
+.detailpage .actions button{min-height:40px;font-size:12px;padding:9px 11px}
+.hostdanger{margin-top:12px;padding-top:10px}
+.empty{padding:22px 14px;line-height:1.4}
+.empty .primary{margin-top:6px}
+.empty h2{font-size:17px}
+.socialheading{margin-top:18px}
+.invitationentry{padding:11px 12px;margin:8px 0 15px}
+.planhistory{padding:12px}
+.planhistory .grid{margin-top:10px}
+.profilepanel .interesttags{margin:7px 0}
+.profilecounts small{font-size:11px;line-height:1.3}
+.profilemenurow{min-height:48px}
+.profilemenurow b{font-size:13px;line-height:1.35}
+.appearanceentry{min-height:44px;padding:10px 12px}
+.accountpanel h2{font-size:17px}
+.accountprivacy button{font-size:12px;min-height:40px}
+.chatsegments button{font-size:13px;min-height:38px}
+.convhead{gap:8px;padding:10px 12px}
+.convhead button{font-size:12px;min-height:34px}
+.convtitle small{font-size:12px}
+.eventbanner{gap:8px;font-size:12px}
+.chattools{gap:6px;padding:7px 10px}
+.chattools button{min-height:32px;padding:6px 9px;font-size:11px}
+.msg{margin:9px 0}
+.bubble{font-size:14px;line-height:1.45;padding:8px 11px}
+.msgname{font-size:11px}.msgtime{font-size:11px}
+.composerrow textarea{font-size:15px}
+.composerhint{font-size:11px;line-height:1.3}
+.dialog{width:min(430px,100%);padding:16px}
+.dialoghead{margin-bottom:10px}
+.dialoghead h2{font-size:18px;margin:0}
+.dialoghead>button{width:34px;height:34px;padding:0;display:grid;place-items:center}
+.dialog .form{gap:12px;margin-top:8px}
+.dialog .filterform{gap:13px}
+.dialog .filteroption{min-height:40px}
+.memberrow{gap:9px;padding:9px 0}
+.memberactions button{min-height:32px}
+.requestcard{padding:11px;margin:9px 0}
+.requeststats{padding:8px 0;margin:8px 0}
+.paletteoption{min-height:48px;padding:9px}
+.version{margin-top:14px;font-size:11px}
+@media(min-width:1050px){
+  body.authenticated header{padding-block:10px}
+  footer button{font-size:13px;min-height:44px;padding:10px}
+}
+@media(max-width:680px){
+  :root{--control:44px;--nav-height:62px;--header-height:54px}
+  main{padding-inline:12px}
+  header{min-height:var(--header-height);padding-block:7px}
+  header .brand b{font-size:24px}
+  .compactintro .introtitle h1{font-size:24px;line-height:1.14}
+  .compactintro .introtitle p{font-size:12px;line-height:1.35}
+  .compactintro .hostcta{min-height:40px;font-size:12px}
+  .searchfilterrow .discoverysearch{font-size:16px}
+  .field{font-size:16px}
+  .searchwrap>.field{padding-block:10px}
+  .activitycard .cardcover .activityart{height:92px}
+  .activitycard .body,.exploregrid .activitycard .body{padding:12px;gap:6px}
+  .activitycard .cardtitle{font-size:17px}
+  .cardactions button,.exploregrid .card .actions button{min-height:40px}
+  .detailpage .card .art{height:130px}
+  .detailpage .activityart .artmark{width:68px;height:68px;border-radius:22px}
+  .detailpage .activityart .artmark .uiicon{width:38px;height:38px}
+  .detailpage .body{padding:13px}
+  .detailpage .facts{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .detailpage .facts .fact:last-child{grid-column:1/-1}
+  .detailpage .fact{padding:8px 10px}
+  .screenintro h1{font-size:23px}
+  .screenintro p{font-size:12px}
+  .screenintro{margin-bottom:10px}
+  .welcome-copy h1{font-size:26px}
+  .welcome-layout .login h2{font-size:19px}
+  .welcome-layout .login{padding:14px}
+  .welcome-layout .accounttabs button{min-height:40px}
+  .formpage .panel:not(.profilepanel):not(.profilemenu){padding:13px}
+  .convhead{padding:8px;gap:6px}
+  .convhead button{padding:7px 8px}
+  .chattools{padding:6px 8px}
+  .composerrow textarea{font-size:16px}
+  .dialog{padding:14px}
+  footer button{min-height:44px;font-size:11px}
+}
+@media(max-width:360px){main{padding-inline:10px}.compactintro .introtitle h1{font-size:22px}.compactintro .introtitle p{font-size:11px}.cardactions .primary{flex-basis:100px}}
