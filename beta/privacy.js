@@ -14,8 +14,8 @@ function register(app,pool,auth){
  app.post('/api/account/recover',guarded(async(req,res)=>{const name=username(req.body?.username),code=req.body?.code,pass=req.body?.password;if(!name||!validCode(code)||!validPassword(pass))return res.status(400).json({error:'Enter your username, recovery code and a new password of 12–128 characters'});if(!limit('recover:'+name))return res.status(429).json({error:'Try again later'});const pw=await passwordHash(pass),t=crypto.randomBytes(32).toString('hex');const q=await pool.query("UPDATE beta_users SET password_hash=$1,recovery_hash=NULL,token_hash=$2,expires=now()+interval '30 days' WHERE username=$3 AND recovery_hash=$4 AND suspended_at IS NULL AND account_deleted_at IS NULL RETURNING id,alias",[pw,hash(t),name,hash(code.trim().toLowerCase())]);if(!q.rowCount)return res.status(401).json({error:'Invalid recovery details or unavailable account'});res.cookie('krugo_beta',t,{httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'strict',maxAge:30*86400000,path:'/'}).json({id:q.rows[0].id,alias:q.rows[0].alias,persistent:true})}));
  app.get('/api/account/privacy-status',auth,async(req,res)=>{const q=await pool.query('SELECT username IS NOT NULL AS persistent,recovery_hash IS NOT NULL AS recovery_ready FROM beta_users WHERE id=$1',[req.user.id]);res.json(q.rows[0])});
  app.get('/api/account/export',auth,async(req,res)=>{if(!limit('export:'+req.user.id))return res.status(429).json({error:'Try again later'});const id=req.user.id,c=await pool.connect();try{await c.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');const queries={
- profile:'SELECT id,alias,username,display_name,profile_city,bio,avatar,interests,profile_language FROM beta_users WHERE id=$1',
- hosted:'SELECT id,title,city,category,capacity,meeting_at,location,area,language,description,join_mode,completed_at,deleted_at FROM beta_events WHERE host=$1',
+ profile:'SELECT id,alias,username,display_name,profile_city,bio,avatar,interests,profile_language,encode(photo_jpeg,'base64') AS photo_jpeg_base64 FROM beta_users WHERE id=$1',
+ hosted:'SELECT id,title,city,category,capacity,meeting_at,location,area,language,description,join_mode,completed_at,deleted_at,encode(cover_jpeg,'base64') AS cover_jpeg_base64 FROM beta_events WHERE host=$1',
  memberships:'SELECT event_id,joined_at FROM beta_members WHERE user_id=$1',
  activity_history:'SELECT event_id FROM beta_join_history WHERE user_id=$1',
  join_requests:'SELECT event_id,status,updated_at FROM beta_join_requests WHERE user_id=$1',
@@ -36,7 +36,7 @@ function register(app,pool,auth){
  app.post('/api/account/delete',auth,guarded(async(req,res)=>{if(req.body?.confirm!=='DELETE')return res.status(400).json({error:'Explicit deletion confirmation required'});const pw=await reauthenticate(req,res);if(!pw)return;const id=req.user.id,c=await pool.connect();try{await c.query('BEGIN');const q=await c.query('SELECT id FROM beta_users WHERE id=$1 AND password_hash=$2 AND suspended_at IS NULL AND account_deleted_at IS NULL FOR UPDATE',[id,pw]);if(!q.rowCount){await c.query('ROLLBACK');return res.status(409).json({error:'Account changed; sign in again'})}
  // Keep a minimal non-login tombstone for foreign keys and restricted safety records.
  await c.query("INSERT INTO beta_event_notices(event_id,user_id,kind,notice_key) SELECT e.id,m.user_id,'cancelled','cancelled' FROM beta_events e JOIN beta_members m ON m.event_id=e.id WHERE e.host=$1 AND e.deleted_at IS NULL AND e.completed_at IS NULL AND m.user_id<>$1 ON CONFLICT DO NOTHING",[id]);
- await c.query("UPDATE beta_events SET deleted_at=COALESCE(deleted_at,now()),title='Deleted activity',description='',location='',area='' WHERE host=$1",[id]);
+ await c.query("UPDATE beta_events SET deleted_at=COALESCE(deleted_at,now()),title='Deleted activity',description='',location='',area='',cover_jpeg=NULL WHERE host=$1",[id]);
  await c.query("UPDATE beta_join_requests SET status='cancelled',seen=true,updated_at=now() WHERE event_id IN(SELECT id FROM beta_events WHERE host=$1) AND status='pending'",[id]);
  await c.query('DELETE FROM beta_saved WHERE user_id=$1 OR event_id IN(SELECT id FROM beta_events WHERE host=$1)',[id]);
  await c.query('DELETE FROM beta_reactions WHERE user_id=$1 OR message_id IN(SELECT id FROM beta_messages WHERE user_id=$1)',[id]);
@@ -54,7 +54,7 @@ function register(app,pool,auth){
  await c.query('DELETE FROM beta_event_notices WHERE user_id=$1',[id]);
  await c.query('DELETE FROM beta_feedback WHERE (author_id=$1 OR target_id=$1) AND reported_at IS NULL',[id]);
  await c.query('UPDATE beta_feedback SET hidden=true WHERE author_id=$1 OR target_id=$1',[id]);
- await c.query("UPDATE beta_users SET username=NULL,password_hash=NULL,recovery_hash=NULL,token_hash=$2,alias='Deleted member',display_name='',bio='',interests='[]'::jsonb,profile_city='Saint Petersburg',profile_language='any',avatar='purple',expires=now(),suspended_at=COALESCE(suspended_at,now()),account_deleted_at=now() WHERE id=$1",[id,hash(crypto.randomBytes(32))]);
+ await c.query("UPDATE beta_users SET username=NULL,password_hash=NULL,recovery_hash=NULL,token_hash=$2,alias='Deleted member',display_name='',bio='',interests='[]'::jsonb,profile_city='Saint Petersburg',profile_language='any',avatar='purple',photo_jpeg=NULL,expires=now(),suspended_at=COALESCE(suspended_at,now()),account_deleted_at=now() WHERE id=$1",[id,hash(crypto.randomBytes(32))]);
  await c.query('COMMIT');res.clearCookie('krugo_beta',{path:'/'}).json({ok:true});
  }catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}}));
 }
