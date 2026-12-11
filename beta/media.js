@@ -6,7 +6,7 @@ const sizes={cover:[1200,400],avatar:[256,256]};
 const validId=x=>typeof x==='string'&&/^[a-zA-Z0-9-]{1,70}$/.test(x);
 async function normalize(value,kind){
  if(value===null)return null;
- if(typeof value!=='string'||value.length>Math.ceil(MAX_BYTES/3)*4+4||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value))throw Error('Use a prepared JPEG image');
+ if(typeof value!=='string'||value.length>Math.ceil(MAX_BYTES/3)*4+24||!/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value))throw Error('Use a prepared JPEG image');
  const input=Buffer.from(value.split(',')[1],'base64');
  if(!input.length||input.length>MAX_BYTES)throw Error('Image exceeds 150 KB');
  const [width,height]=sizes[kind];
