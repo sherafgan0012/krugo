@@ -876,7 +876,7 @@ button.primary,button.secondary{min-height:var(--control);padding:9px 13px;font-
 :root[data-palette=cream] .gamechoice[data-kind=codebreaker]{background:#e3e5da}
 .welcome-layout .accounttabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
 .welcome-layout .accounttabs .admintab{display:grid;place-items:center;min-height:40px;padding:8px;color:var(--accent);border:1px solid var(--line);border-radius:10px;font-size:12px;font-weight:650;text-decoration:none}
-@media(min-width:681px){.welcome-layout .accounttabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:681px){.welcome-layout .accounttabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
 /* 3.3.1 — compact discovery controls */
 .compactcategories{gap:5px;padding:3px 1px 5px}
