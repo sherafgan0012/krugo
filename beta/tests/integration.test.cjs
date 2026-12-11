@@ -1,0 +1,98 @@
+'use strict';
+// Deliberately uses only a disposable local database, never the deployed beta database.
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {spawn}=require('node:child_process');
+const {Pool}=require('pg');
+const {randomBytes}=require('node:crypto');
+const path=require('node:path');
+const database=process.env.TEST_DATABASE_URL;
+const url=database?new URL(database):null;
+if(!url||!['localhost','127.0.0.1'].includes(url.hostname)||url.pathname!=='/krugo_test')throw Error('Use an empty local krugo_test database via TEST_DATABASE_URL.');
+const pool=new Pool({connectionString:database});
+const code=randomBytes(24).toString('hex'),adminCode=randomBytes(32).toString('hex');
+const port=18742,base='http://127.0.0.1:'+port;
+const pass='Fictional-test-password-2026';
+let child;
+function client(){let cookie='';return {async call(route,body,status=200){const res=await fetch(base+route,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(cookie?{Cookie:cookie}:{})},body:body===undefined?undefined:JSON.stringify(body)});const c=res.headers.get('set-cookie');if(c)cookie=c.split(';')[0];const data=await res.json();assert.equal(res.status,status,route+' '+JSON.stringify(data));return data}}}
+async function wait(){for(let i=0;i<100;i++){if(child.exitCode!==null)throw Error('Server exited');try{const r=await fetch(base+'/health');if(r.ok)return}catch{}await new Promise(r=>setTimeout(r,200))}throw Error('Server startup timed out')}
+test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
+  const tables=await pool.query("SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema='public'");assert.equal(tables.rows[0].n,0,'Test DB must be empty; existing data is never deleted');
+  child=spawn(process.execPath,['server.js'],{cwd:path.resolve(__dirname,'..'),env:{...process.env,DATABASE_URL:database,BETA_ACCESS_CODE:code,ADMIN_ACCESS_CODE:adminCode,PORT:String(port),NODE_ENV:'test'},stdio:['ignore','inherit','inherit']});
+  try{
+    await wait();
+    const A=client(),B=client(),C=client(),admin=client();
+    let a,b,c,event,poll,second;
+    const register=(x,name)=>x.call('/api/account/register',{username:name,password:pass,code,adult:true},200);
+    const route=(id,s)=>'/api/events/'+id+'/'+s;
+    await t.test('authentication and persistent sign-in',async()=>{
+      await A.call('/api/me',undefined,401);
+      a=await register(A,'tester_alpha');b=await register(B,'tester_beta');c=await C.call('/api/session',{code,adult:true});
+      const upgraded=await C.call('/api/account/upgrade',{username:'tester_gamma',password:pass});assert.equal(upgraded.id,c.id);
+      await C.call('/api/logout',{});const logged=await C.call('/api/account/login',{username:'tester_gamma',password:pass});assert.equal(logged.id,c.id);
+      await A.call('/api/admin/overview',undefined,401);
+    });
+    await t.test('restricted activity and host authorization',async()=>{
+      event=(await A.call('/api/events',{title:'Fictional coffee',join_mode:'approval',area:'Central'},201)).id;
+      await B.call(route(event,'messages'),undefined,403);
+      assert.equal((await B.call(route(event,'join'),{})).status,'pending');
+      await B.call(route(event,'requests'),undefined,403);
+      await B.call(route(event,'request'),{action:'accept',target:b.id},403);
+      assert.equal((await A.call(route(event,'requests')))[0].id,b.id);
+      await A.call(route(event,'request'),{action:'accept',target:b.id});
+      await B.call(route(event,'messages'));
+      await B.call(route(event,'delete'),{},403);
+    });
+    await t.test('chat, unread markers, polls and plan changes',async()=>{
+      await A.call(route(event,'messages'),{message:'Fictional hello'},201);
+      assert.ok((await B.call('/api/activity-notifications')).some(n=>n.event_id===event&&n.kind==='group_message'));
+      const messages=await B.call(route(event,'messages'));await B.call(route(event,'read'),{message_id:String(messages.at(-1).id)});
+      assert.ok(!(await B.call('/api/activity-notifications')).some(n=>n.event_id===event&&n.kind==='group_message'));
+      poll=(await A.call(route(event,'polls'),{kind:'place',question:'Which fictional place?',options:['A','B']},201)).id;
+      await B.call(route(event,'vote'),{poll_id:poll,option:1});await A.call(route(event,'closepoll'),{poll_id:poll});
+      await A.call(route(event,'plan'),{location:'Fictional cafe',area:'Central'});
+      assert.ok((await B.call('/api/activity-notifications')).some(n=>n.event_id===event&&n.kind==='plan_change'));
+    });
+    await t.test('confirmed attendance and feedback visibility',async()=>{
+      const feedback={target:b.id,tone:'positive',comment:'Fictional respectful participant'};
+      await A.call(route(event,'feedback'),feedback,409);
+      await A.call(route(event,'complete'),{});
+      await A.call(route(event,'attendance'),{action:'self'});await B.call(route(event,'attendance'),{action:'self'});
+      await A.call(route(event,'attendance'),{action:'confirm',target:b.id});
+      await A.call(route(event,'feedback'),feedback,201);await A.call(route(event,'feedback'),feedback,409);
+      second=(await C.call('/api/events',{title:'Fictional next event',join_mode:'approval'},201)).id;
+      await B.call(route(second,'join'),{});
+      const read=await C.call(route(second,'requests/'+b.id+'/feedback'));assert.equal(read.length,1);
+      await A.call(route(second,'requests/'+b.id+'/feedback'),undefined,403);
+      await B.call('/api/feedback/'+read[0].id+'/report',{reason:'false'});
+      assert.equal((await C.call(route(second,'requests/'+b.id+'/feedback'))).length,0);
+    });
+    await t.test('connection invitations retain consent and restrictions',async()=>{
+      await C.call('/api/people/'+a.id+'/connect',{action:'request'});
+      await A.call('/api/people/'+c.id+'/connect',{action:'accept'});
+      const list=await C.call(route(second,'invite-connections'));assert.ok(list.some(u=>u.id===a.id));
+      assert.equal((await C.call(route(second,'invite-connections'),{targets:[a.id]})).sent,1);
+      assert.equal((await C.call(route(second,'invite-connections'),{targets:[a.id]})).sent,0);
+      assert.ok((await A.call('/api/invitations')).some(e=>e.event_id===second));
+      assert.equal((await A.call(route(second,'join'),{})).status,'pending');
+      await A.call(route(second,'invitation-response'),{action:'joined'});
+      await A.call(route(second,'messages'),undefined,403);
+      await C.call(route(second,'request'),{action:'accept',target:a.id});
+      await C.call(route(second,'delete'),{});
+      await A.call(route(second,'messages'),undefined,403);
+      assert.ok(!(await A.call('/api/events')).some(e=>e.id===second));
+      assert.ok((await A.call('/api/activity-notifications')).some(n=>n.event_id===second&&n.kind==='activity_cancelled'));
+    });
+    await t.test('administrator boundaries, moderation and suspension',async()=>{
+      await admin.call('/api/admin/login',{code},403);
+      await admin.call('/api/admin/login',{code:adminCode});
+      const reports=await admin.call('/api/admin/reports');const report=reports.find(r=>r.kind==='feedback');assert.ok(report);
+      await admin.call('/api/admin/action',{action:'keep_hidden',feedback_id:report.feedback_id,note:'Fictional test'});
+      await admin.call('/api/admin/action',{action:'suspend_account',target_id:b.id,note:'Fictional test'});
+      await B.call('/api/me',undefined,401);await B.call('/api/account/login',{username:'tester_beta',password:pass},401);
+      await admin.call('/api/admin/action',{action:'restore_account',target_id:b.id,note:'Fictional test'});
+      const logged=await B.call('/api/account/login',{username:'tester_beta',password:pass});assert.equal(logged.id,b.id);
+      assert.ok((await admin.call('/api/admin/audit')).length>=3);
+    });
+  }finally{if(child)child.kill('SIGTERM');await pool.end()}
+});
