@@ -672,3 +672,30 @@ button.primary,button.secondary{min-height:var(--control);padding:9px 13px;font-
   footer button{min-height:44px;font-size:11px}
 }
 @media(max-width:360px){main{padding-inline:10px}.compactintro .introtitle h1{font-size:22px}.compactintro .introtitle p{font-size:11px}.cardactions .primary{flex-basis:100px}}
+
+/* 2.4 — consistent activity covers and participant avatars */
+.activitycard .cardcover .activityart,.detailpage .card .activityart{width:100%;height:auto;aspect-ratio:3/1}
+.activitycoverimage{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.activityart .pill{z-index:2;max-width:65%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.socialavatar{position:relative;overflow:hidden}
+.socialavatar>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.participantcover{position:absolute;inset:20px 14px 5px;display:flex;align-items:center;justify-content:center;gap:0;isolation:isolate}
+.banneravatar{width:clamp(35px,10vw,64px);height:clamp(35px,10vw,64px);font-size:clamp(13px,3vw,23px);border:3px solid white;margin-left:-7px;box-shadow:0 2px 6px #00000012}
+.banneravatar:first-child{margin-left:0}
+.memberphoto{width:38px;height:38px;font-size:13px}
+.coverfield{display:grid;gap:8px;min-width:0;font-size:13px}
+.coverdraftpreview{width:100%;aspect-ratio:3/1;max-height:160px;background:var(--soft);border:1px dashed var(--accent-border);border-radius:11px;overflow:hidden;display:grid;place-items:center}
+.coverdraftpreview>span{display:flex;align-items:center;gap:5px;text-align:center;padding:8px;color:var(--accent);font-size:12px}
+.coverdraftpreview>img{width:100%;height:100%;object-fit:cover}
+.coverfield .row button,.profilephotobutton{font-size:12px;padding:8px 11px;min-height:36px}
+.profilephotobutton{display:block;margin:0 auto 8px;color:var(--accent)}
+.imagepreview{display:block;width:100%;height:auto;background:var(--soft);border:1px solid var(--line);border-radius:10px}
+.imagepreview[hidden],#imageadjust[hidden]{display:none}
+.avatarpreview{max-width:150px;aspect-ratio:1;margin:auto;border-radius:50%}
+.coverpreview{aspect-ratio:3/1}
+#imageadjust{display:grid;gap:8px}
+#imageadjust input[type=range]{accent-color:var(--accent);width:100%}
+.imageform input[type=file]{font-size:13px;padding:8px;max-width:100%}
+.imageform .check{align-items:flex-start}
+.imageform .check input{margin-top:3px}
+@media(max-width:680px){.banneravatar{width:clamp(32px,10vw,49px);height:clamp(32px,10vw,49px);border-width:2px}.participantcover{inset:23px 10px 4px}.coverfield .row button{min-height:38px}.imageform .field{font-size:14px}}
