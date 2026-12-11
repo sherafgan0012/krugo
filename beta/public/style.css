@@ -998,3 +998,25 @@ button.primary,button.secondary{min-height:var(--control);padding:9px 13px;font-
 :root[data-palette] img.mark.kru-brandmark,:root[data-palette] .welcome-brand img.mark.kru-brandmark{display:block;flex-shrink:0;object-fit:contain;object-position:center;background:#15171c;padding:0;box-shadow:none;border:0;border-radius:10px;width:33px;height:33px;aspect-ratio:1}
 :root[data-palette] .welcome-brand img.mark.kru-brandmark{width:42px;height:42px;border-radius:12px}
 @media(max-width:680px){:root[data-palette] header img.mark.kru-brandmark{width:30px;height:30px;border-radius:9px}:root[data-palette] .welcome-brand img.mark.kru-brandmark{width:38px;height:38px}}
+
+/* Poll composer: native-style, responsive, accessible individual options. */
+.pollcomposeoverlay .dialog{width:min(440px,100%);max-height:88dvh;height:auto;padding:18px 20px;scrollbar-width:none;overflow-y:auto;border-radius:20px}
+.pollcomposeoverlay .dialog::-webkit-scrollbar{display:none}
+.pollcomposeoverlay .groupdialogbody{overflow-y:auto;scrollbar-width:none}
+.pollcomposer{display:grid;gap:12px!important;margin:0!important}
+.pollcomposerintro{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.pollcomposericon{display:grid;place-items:center;flex:0 0 42px;height:42px;border-radius:12px;background:var(--soft);color:var(--accent)}
+.pollcomposericon svg{width:24px;height:24px}
+.pollcomposerintro>div{display:grid;gap:3px;min-width:0}.pollcomposerintro b{font-size:15px}.pollcomposerintro small{color:var(--muted);font-size:12px}
+.pollsectionlabel{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px}
+.pollsectionlabel small{font-size:11px;color:var(--muted);font-weight:500;white-space:nowrap}
+.pollquestion{display:grid;gap:7px}.pollquestion textarea{resize:vertical;min-height:70px;max-height:145px;width:100%;font-size:15px}
+.polltopic{display:grid;gap:6px;font-size:13px;font-weight:650}.polltopic select{min-height:42px}
+.pollcomposeroptions{display:grid;gap:8px}.pollcomposeroption{display:flex;align-items:center;gap:9px;min-width:0}
+.polloptionnumber{display:grid;place-items:center;width:25px;height:25px;flex-shrink:0;border-radius:50%;background:var(--soft);color:var(--accent);font-size:12px;font-weight:750}
+.pollcomposeroption input{flex:1;min-width:0;min-height:44px;width:0;font-size:14px}
+.pollremove{width:32px;height:36px;padding:0;flex-shrink:0;font-size:21px;border:0;background:transparent;color:var(--muted)}.pollremove[hidden]{display:none}
+.polladd{display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;border:1px dashed var(--line);border-radius:12px;color:var(--accent);font-weight:700;font-size:14px;background:transparent}
+.polladd span{font-size:19px;line-height:1}.pollcomposerinfo{font-size:12px;color:var(--muted);text-align:center}
+.pollcomposer .error:empty{display:none}.pollpublish{width:100%;min-height:46px;font-size:15px}
+@media(max-width:680px){.pollcomposeoverlay .dialog{padding:16px}.pollcomposer{gap:10px!important}}
