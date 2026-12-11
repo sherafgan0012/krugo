@@ -80,6 +80,29 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       await D.call(route(full,'delete'),{});
       assert.ok(!(await F.call('/api/events')).some(e=>e.id===full));
     });
+    await t.test('optimized bootstrap and safe public asset compression',async()=>{
+      await client().call('/api/bootstrap',undefined,401);
+      const boot=await A.call('/api/bootstrap');
+      assert.equal(boot.me.id,a.id);
+      assert.deepEqual(boot.events,await A.call('/api/events'));
+      assert.deepEqual(boot.savedEvents,await A.call('/api/saved'));
+      const original=await fetch(base+'/app.js?v=337',{headers:{'Accept-Encoding':'identity'}});
+      const packed=await fetch(base+'/app.js?v=337',{headers:{'Accept-Encoding':'br'}});
+      assert.equal(original.status,200);assert.equal(packed.status,200);
+      assert.equal(packed.headers.get('content-encoding'),'br');
+      assert.match(packed.headers.get('cache-control'),/public, max-age=300/);
+      assert.match(packed.headers.get('vary'),/Accept-Encoding/i);
+      assert.ok(Number(packed.headers.get('content-length'))<Number(original.headers.get('content-length')),'Compressed asset should be smaller');
+      assert.equal(await packed.text(),await original.text());
+      console.log('PERF app.js bytes: '+original.headers.get('content-length')+' -> '+packed.headers.get('content-length')+' (Brotli)');
+      const apiRes=await fetch(base+'/api/bootstrap');
+      assert.equal(apiRes.headers.get('cache-control'),'no-store');
+      assert.equal(apiRes.headers.get('content-encoding'),null);
+      const home=await fetch(base+'/');
+      assert.equal(home.headers.get('cache-control'),'no-store');
+      const sw=await fetch(base+'/sw.js');
+      assert.equal(sw.headers.get('cache-control'),'no-store');
+    });
     await t.test('restricted activity and host authorization',async()=>{
       event=(await A.call('/api/events',{title:'Fictional coffee',join_mode:'approval',area:'Central'},201)).id;
       await B.call(route(event,'messages'),undefined,403);
