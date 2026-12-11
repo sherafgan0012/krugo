@@ -884,8 +884,8 @@ button.primary,button.secondary{min-height:var(--control);padding:9px 13px;font-
 .compactcategories .category .uiicon{width:13px;height:13px;flex-shrink:0}
 .compactcategories .category>span{display:inline;width:auto;height:auto;padding:0;border:0;border-radius:0;font:inherit;line-height:inherit;background:transparent;color:inherit;box-shadow:none}
 .searchfilterrow{display:block}.searchfilterrow .searchwrap{width:100%;max-width:none}
-.exploreintro .locationline .citypicker{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:4px 8px 4px 0;border:0;background:transparent;color:inherit;font-size:13px;font-weight:650;line-height:1.25}
-.citychevron{font-size:15px;opacity:.85}
+.exploreintro .locationline .citypicker{display:inline-flex;align-items:center;justify-content:flex-start;gap:5px;min-height:32px;min-width:0;max-width:100%;padding:4px 8px 4px 0;border:0;background:transparent;color:inherit;font-size:13px;font-weight:650;line-height:1.25}
+.citychevron{display:block;width:14px;height:14px;flex:0 0 14px;align-self:center;opacity:.85}
 .citypicklist{display:grid;gap:7px}.citypickrow{display:flex;align-items:center;text-align:left;gap:10px;width:100%;min-height:49px;padding:8px 11px;border:1px solid var(--line);border-radius:11px;font-size:14px}.citypickrow>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}.citypickicon{width:30px;height:30px;display:grid;place-items:center;flex-shrink:0;background:var(--soft);border-radius:8px;color:var(--accent)}.citypickicon svg{width:16px;height:16px}.citypickcheck{width:20px;color:var(--accent);font-weight:750}.citypickrow.selected,:root[data-palette=premium] .citypickrow.selected{background:var(--soft);border-color:var(--accent-border)}
 @media(max-width:680px){.compactcategories .category{min-height:30px;padding:5px 7px;font-size:11px}.compactcategories .category .uiicon{width:12px;height:12px}}
 
@@ -945,3 +945,7 @@ button.primary,button.secondary{min-height:var(--control);padding:9px 13px;font-
 :root[data-palette=cream] .gamechoice[data-kind=impostor]{border-color:#d6cbbd}
 :root[data-palette=orange] .gamechoice[data-kind=impostor]{background:#f5e5d7;border-color:#e6cbb6}
 :root[data-palette=premium] .gamechoice[data-kind=impostor]{background:#30343b;border-color:#4d515a}
+
+/* Keep the city label and vector chevron on the same visual centerline. */
+.exploreintro .locationline .citypicker>span{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
+.exploreintro .locationline>.uiicon{flex-shrink:0}
