@@ -888,3 +888,40 @@ button.primary,button.secondary{min-height:var(--control);padding:9px 13px;font-
 .citychevron{font-size:15px;opacity:.85}
 .citypicklist{display:grid;gap:7px}.citypickrow{display:flex;align-items:center;text-align:left;gap:10px;width:100%;min-height:49px;padding:8px 11px;border:1px solid var(--line);border-radius:11px;font-size:14px}.citypickrow>span:nth-child(2){flex:1;min-width:0;overflow-wrap:anywhere}.citypickicon{width:30px;height:30px;display:grid;place-items:center;flex-shrink:0;background:var(--soft);border-radius:8px;color:var(--accent)}.citypickicon svg{width:16px;height:16px}.citypickcheck{width:20px;color:var(--accent);font-weight:750}.citypickrow.selected,:root[data-palette=premium] .citypickrow.selected{background:var(--soft);border-color:var(--accent-border)}
 @media(max-width:680px){.compactcategories .category{min-height:30px;padding:5px 7px;font-size:11px}.compactcategories .category .uiicon{width:12px;height:12px}}
+
+/* 3.3.2 — compact chips, consistent themes and restrained motion. */
+.compactcategories{gap:4px;padding-block:2px 4px}
+.compactcategories .category{min-height:28px;padding:4px 7px;font-size:10.5px;gap:3px;line-height:1.15}
+.compactcategories .category .uiicon{width:12px;height:12px}
+.compactcategories .category:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+:root[data-palette=orange]{--muted:#796759;--surface:#fffdf9;--input:#fffaf6;--surface-raised:#fff1e5;--accent-ink:#fff}
+:root[data-palette=cream]{--surface:#fffaf0;--input:#f9f4e9;--surface-raised:#ece3d4;--accent-ink:#fffaf0}
+:root[data-palette=orange] :is(.panel,.card,.thread,.welcome-layout,.dialog,.empty,.convhead,.compose,footer){background:var(--surface);border-color:var(--line)}
+:root[data-palette=orange] :is(.conv,.composerrow textarea,.fact){background:var(--input)}
+:root[data-palette=orange] .mine .bubble{background:#ffead8;border-color:#efd6bf;color:var(--ink)}
+:root[data-palette=orange] .chatsegments{background:var(--surface-raised)}
+:root[data-palette=orange] .chatsegments button.selected{background:var(--surface);color:var(--accent)}
+:root[data-palette=cream] .chatsegments{background:var(--soft)}
+:root[data-palette=cream] .chatsegments button.selected{background:var(--surface);color:var(--ink)}
+:root[data-palette=orange] .cardplace,:root[data-palette=orange] .groupcount{color:var(--muted)}
+:root[data-palette=orange] .gamechoice[data-kind=impostor]{background:#f2e7fa;border-color:#e4d6ef}
+:root[data-palette=orange] .gamechoice[data-kind=mission]{background:#fff0dd;border-color:#efd8b9}
+:root[data-palette=orange] .gamechoice[data-kind=codebreaker]{background:#e5efdf;border-color:#d0dfc8}
+:root[data-palette=cream] .welcome-layout .accounttabs button.primary{background:#211e1a;color:#fffaf0}
+:root[data-palette=orange] .welcome-layout .accounttabs button.primary{background:#c45113;color:white}
+:root[data-palette=cream] .installstrip a,:root[data-palette=orange] .installstrip a{background:var(--accent);color:var(--accent-ink)!important}
+:root[data-palette=cream] .compactcategories .category:not(.active):not(.selected),:root[data-palette=orange] .compactcategories .category:not(.active):not(.selected){color:var(--muted);background:var(--surface);border-color:var(--line)}
+:root[data-palette=cream] .dialog,:root[data-palette=orange] .dialog{color:var(--ink)}
+:root[data-palette] :is(input,textarea,select,button,a):focus-visible{outline-color:var(--accent)}
+@keyframes kruDialogIn{from{opacity:0;transform:translateY(7px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes kruBackdropIn{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:no-preference){
+ .overlay{animation:kruBackdropIn .13s ease-out}
+ .dialog{animation:kruDialogIn .18s cubic-bezier(.2,.8,.2,1)}
+ .gametoast{animation:kruDialogIn .18s ease-out}
+ body,header,footer,.panel,.card,.dialog,.field,.bubble,.category,.citypickrow,.paletteoption,.welcome-hero,.welcome-layout,.installstrip a{transition:background-color .18s ease,color .18s ease,border-color .18s ease}
+ button:not(:disabled),footer button{transition:background-color .16s ease,color .16s ease,border-color .16s ease,filter .12s ease,transform .12s ease}
+ button:not(:disabled):active{transform:scale(.98)}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:0s!important;transition-duration:0s!important;scroll-behavior:auto!important}}
+@media(max-width:680px){.compactcategories .category{min-height:28px;padding:4px 6px;font-size:10.5px}.compactcategories .category .uiicon{width:11px;height:11px}}
