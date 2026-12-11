@@ -14,7 +14,7 @@ const code=randomBytes(24).toString('hex'),adminCode=randomBytes(32).toString('h
 const port=18742,base='http://127.0.0.1:'+port;
 const pass='Fictional-test-password-2026';
 let child;
-function client(){let cookie='';return {async call(route,body,status=200){const res=await fetch(base+route,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(cookie?{Cookie:cookie}:{})},body:body===undefined?undefined:JSON.stringify(body)});const c=res.headers.get('set-cookie');if(c)cookie=c.split(';')[0];const data=await res.json();assert.equal(res.status,status,route+' '+JSON.stringify(data));return data}}}
+function client(){let cookie='';return {async call(route,body,status=200){const res=await fetch(base+route,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(cookie?{Cookie:cookie}:{})},body:body===undefined?undefined:JSON.stringify(body)});const c=res.headers.get('set-cookie');if(c)cookie=c.split(';')[0];const data=await res.json();if(Array.isArray(status)){assert.ok(status.includes(res.status),route+' '+res.status+' '+JSON.stringify(data));return {status:res.status,data}}assert.equal(res.status,status,route+' '+JSON.stringify(data));return data}}}
 async function wait(){for(let i=0;i<100;i++){if(child.exitCode!==null)throw Error('Server exited');try{const r=await fetch(base+'/health');if(r.ok)return}catch{}await new Promise(r=>setTimeout(r,200))}throw Error('Server startup timed out')}
 test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
   const tables=await pool.query("SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema='public'");assert.equal(tables.rows[0].n,0,'Test DB must be empty; existing data is never deleted');
@@ -31,6 +31,45 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       const upgraded=await C.call('/api/account/upgrade',{username:'tester_gamma',password:pass});assert.equal(upgraded.id,c.id);
       await C.call('/api/logout',{});const logged=await C.call('/api/account/login',{username:'tester_gamma',password:pass});assert.equal(logged.id,c.id);
       await A.call('/api/admin/overview',undefined,401);
+    });
+    await t.test('six independent bot users: concurrent joining, capacity, chat and membership',async()=>{
+      const D=client(),E=client(),F=client();
+      const names=['Aurora Demo','Бот Луна','Nova-Test'];
+      const extra=await Promise.all([D,E,F].map((x,i)=>register(x,names[i])));
+      const clients=[A,B,C,D,E,F];
+      const identities=[a,b,c,...extra];
+      assert.equal(new Set(identities.map(x=>x.id)).size,6);
+      for(let i=0;i<extra.length;i++){
+        const x=clients[i+3];
+        await x.call('/api/logout',{});
+        const logged=await x.call('/api/account/login',{username:names[i],password:pass});
+        assert.equal(logged.id,extra[i].id);
+      }
+      const small=(await A.call('/api/events',{title:'Fictional six-bot capacity check',capacity:4,join_mode:'open'},201)).id;
+      const candidates=clients.slice(1);
+      const results=await Promise.all(candidates.map(x=>x.call(route(small,'join'),{},[200,409])));
+      const admitted=candidates.filter((_,i)=>results[i].status===200);
+      const refused=candidates.filter((_,i)=>results[i].status===409);
+      assert.equal(admitted.length,3);
+      assert.equal(refused.length,2);
+      assert.ok(results.filter(r=>r.status===409).every(r=>r.data.error==='Group full'));
+      assert.equal((await A.call('/api/events')).find(e=>e.id===small).count,4);
+      await refused[0].call(route(small,'messages'),undefined,403);
+      await admitted[0].call(route(small,'leave'),{});
+      await refused[0].call(route(small,'join'),{});
+      assert.equal((await A.call('/api/events')).find(e=>e.id===small).count,4);
+      await A.call(route(small,'delete'),{});
+      const full=(await D.call('/api/events',{title:'Fictional six-bot chat check',capacity:6,join_mode:'open'},201)).id;
+      await Promise.all(clients.filter(x=>x!==D).map(x=>x.call(route(full,'join'),{})));
+      assert.equal((await D.call('/api/events')).find(e=>e.id===full).count,6);
+      await Promise.all(clients.map((x,i)=>x.call(route(full,'messages'),{message:'Fictional bot message '+(i+1)},201)));
+      const messages=await F.call(route(full,'messages'));
+      for(let i=1;i<=6;i++)assert.ok(messages.some(m=>m.body==='Fictional bot message '+i));
+      await E.call(route(full,'delete'),{},403);
+      await E.call(route(full,'leave'),{});
+      await E.call(route(full,'messages'),undefined,403);
+      await D.call(route(full,'delete'),{});
+      assert.ok(!(await F.call('/api/events')).some(e=>e.id===full));
     });
     await t.test('restricted activity and host authorization',async()=>{
       event=(await A.call('/api/events',{title:'Fictional coffee',join_mode:'approval',area:'Central'},201)).id;
