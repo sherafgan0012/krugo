@@ -135,3 +135,6 @@ body:has(.overlay){overflow:hidden}
   .chatspage.chat-open .conv,.chatspage.chat-open .dmthread .conv{height:auto;min-height:300px}
   .chatspage.chat-open .messages{min-height:120px;max-height:35dvh}
 }
+
+/* v1.7.2 plans and drafts */
+.planhistory{padding:14px}.planhistory summary{cursor:pointer;color:var(--accent);font-weight:650;overflow-wrap:anywhere}.planhistory .grid{margin-top:14px}.planhistory .empty{padding:18px}.sectionhead>.tag{margin:0}.formpage>[data-cleardraft]{font-size:12px;margin:0}.formpage>[data-cleardraft]+.form{margin-top:8px}
