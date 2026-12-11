@@ -34,3 +34,104 @@
 
 /* Account privacy */
 .accountprivacy{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.deleteaccount{color:#a52b44;border-color:#e4b7c0}.accountprivacy button{font-size:13px}
+
+/* v1.7.1 — mobile layout and alignment */
+:root{--nav-height:68px;--header-height:60px}
+header{min-width:0;gap:8px;min-height:var(--header-height)}
+header .brand{flex-shrink:0;min-width:0}
+header #status{min-width:0;line-height:1.25}
+header .language,header .alertbutton,header .headerlegal{flex-shrink:0;min-height:36px}
+.headerlegal{display:inline-flex;align-items:center;text-align:center;justify-content:center;text-decoration:none;color:var(--accent);font-size:12px;padding:7px 8px;border-radius:10px;border:1px solid var(--line);white-space:nowrap}
+main,section,article,.card,.body,.formpage,.form,.form label,.optional,.requestcard,.profilemenurow b,.fact,.notificationrow,.chatspage,.threadpage,.dmview{min-width:0}
+.form{grid-template-columns:minmax(0,1fr)}
+.form label{grid-template-columns:minmax(0,1fr)}
+.field{max-width:100%}
+textarea.field{width:100%;font:inherit}
+input[type=date].field{display:block;width:100%;min-width:0;min-height:44px}
+.locationfilters,.interestchoices,.facts,.profilecounts,.accounttabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+.profilecounts,.accounttabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.explorehero>div{min-width:0}
+.discoverfilters{grid-template-columns:minmax(0,1fr)}
+.datefilters,.categories,.peoplefilters,.chattools{min-width:0;max-width:100%;overscroll-behavior-x:contain}
+.category{flex-shrink:0}
+.actions{align-items:center}
+.actions button{max-width:100%;min-width:0;overflow-wrap:anywhere;white-space:normal;line-height:1.3}
+.actions .primary{flex:1 1 124px}
+.actions .savebtn{flex:0 0 auto;min-width:42px}
+.card .actions .tag{margin:0}
+.attendance{gap:8px;flex-wrap:wrap}
+.tag{max-width:100%;overflow-wrap:anywhere}
+.profilemenurow b,.profilecounts small,.accounttabs button,.notificationrow,.membername,.warn,.composerhint,.requestcard,.dialog h2{overflow-wrap:anywhere}
+.accounttabs button{min-width:0;line-height:1.25;min-height:44px}
+.accountprivacy button{flex:1 1 130px;min-height:44px}
+.dialog{min-width:0;max-width:100%;max-height:min(85dvh,760px);overscroll-behavior:contain}
+.dialoghead{gap:10px}.dialoghead h2{min-width:0;flex:1}.dialoghead button{flex-shrink:0}
+body:has(.overlay){overflow:hidden}
+.conv>*:not(.messages){flex-shrink:0;min-width:0}
+.chattools button{flex-shrink:0}
+.composerrow>.primary{flex-shrink:0}
+.composerhint>span:last-child{white-space:nowrap}
+@media(min-width:1050px){body.authenticated header{gap:12px}}
+@media(max-width:680px){
+  header{padding:9px 12px;gap:6px;min-height:56px}
+  header .brand{gap:5px}
+  header .brand b{font-size:24px;letter-spacing:-1.3px}
+  header .mark{width:28px;height:28px;font-size:19px;border-radius:8px}
+  header #status{font-size:10px;text-align:right}
+  header .language,header .alertbutton,header .headerlegal{padding:6px 8px;min-height:36px;font-size:12px}
+  header .headerlegal{padding-inline:7px;font-size:11px}
+  body.authenticated header #status{font-size:0;line-height:0}
+  main{padding:14px 12px calc(var(--nav-height) + env(safe-area-inset-bottom,0px) + 22px)}
+  .panel{padding:15px}
+  .profilemenu{padding:0 10px}
+  .login{margin:12px auto 0}
+  .form{gap:13px}
+  .field{font-size:16px;padding:11px 12px;min-height:44px}
+  .locationfilters .field{font-size:14px;min-width:0;max-width:100%}
+  .form label small{font-weight:400}
+  .form .joinchoice{gap:10px;padding:11px}
+  .joinchoice>span{min-width:0}
+  .datequick{max-width:100%;white-space:normal}
+  .facts{grid-template-columns:minmax(0,1fr)}
+  .interestchoices{gap:6px}
+  .profilecounts{gap:5px}
+  .explorehero{padding:14px}
+  .explorehero h1{font-size:clamp(23px,6.6vw,29px)}
+  .exploregrid .art{height:112px}
+  footer{min-height:var(--nav-height);padding:5px 5px max(7px,env(safe-area-inset-bottom,0px));align-items:stretch;gap:2px}
+  footer button{flex:1 1 0;min-width:0;min-height:48px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;line-height:1.15;font-size:10px;padding:4px 1px;overflow-wrap:anywhere}
+  footer button svg{flex-shrink:0}
+  .thread:not(.open) .conv{display:none}
+  /* Private conversations have no group inbox and never use the .open marker. */
+  .dmthread.thread .conv{display:flex}
+  .chatspage.chat-open .conv{height:calc(100dvh - var(--header-height) - var(--nav-height) - env(safe-area-inset-bottom,0px) - 30px);min-height:300px;max-height:none}
+  .chatspage.chat-open .dmthread .conv{height:calc(100dvh - var(--header-height) - var(--nav-height) - env(safe-area-inset-bottom,0px) - 78px)}
+  .chatspage.chat-open+.version{display:none}
+  .convhead{gap:6px;padding:8px}
+  .convhead button{max-width:110px;overflow-wrap:anywhere;white-space:normal}
+  .eventbanner{margin:8px 8px 0;padding:8px;gap:7px}
+  .planbuttons{max-width:100px}
+  .chattools{padding:6px 8px}
+  .stayconnected{margin:8px;padding:8px}
+  .opencompose{padding:8px}
+  .overlay{padding:10px;align-items:center}
+  .dialog{padding:15px;max-height:calc(100dvh - 24px)}
+  .memberrow{gap:8px;flex-wrap:wrap}
+  .memberactions{max-width:none;flex-basis:auto}
+  .notificationrow{margin-bottom:5px}
+}
+@media(max-width:360px){
+  header{padding-inline:8px;gap:4px}
+  header .brand b{font-size:22px}
+  header #status{display:none}
+  header .brand{margin-right:auto}
+  .accounttabs{gap:4px}
+  .accounttabs button{font-size:11px;padding-inline:3px}
+  main{padding-inline:9px}
+  .explorehero{gap:6px;padding:12px}
+  .explorehero button{padding:9px}
+}
+@media(max-height:500px) and (max-width:1049px){
+  .chatspage.chat-open .conv,.chatspage.chat-open .dmthread .conv{height:auto;min-height:300px}
+  .chatspage.chat-open .messages{min-height:120px;max-height:35dvh}
+}
