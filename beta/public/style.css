@@ -699,3 +699,23 @@ button.primary,button.secondary{min-height:var(--control);padding:9px 13px;font-
 .imageform .check{align-items:flex-start}
 .imageform .check input{margin-top:3px}
 @media(max-width:680px){.banneravatar{width:clamp(32px,10vw,49px);height:clamp(32px,10vw,49px);border-width:2px}.participantcover{inset:23px 10px 4px}.coverfield .row button{min-height:38px}.imageform .field{font-size:14px}}
+
+/* 2.5 — small group game dialogs, matching the existing palette */
+.gameentry{display:inline-flex;align-items:center;gap:5px;color:var(--accent);background:var(--soft);border-color:var(--accent-border)}
+.gameentry .uiicon{width:15px;height:15px}
+.gamesystem button{padding:4px 8px;font-size:11px;color:var(--accent)}
+#gamepanel{min-width:0;display:grid;gap:10px}
+.gamechoices{display:grid;gap:8px}
+.gamechoice{display:flex;align-items:center;gap:10px;text-align:left;width:100%;padding:11px;background:white;border-radius:12px}
+.gamechoice>span:nth-child(2){flex:1;min-width:0}
+.gamechoice b,.gamechoice small{display:block;overflow-wrap:anywhere}
+.gamechoice b{font-size:14px}.gamechoice small{font-size:12px;color:var(--muted);margin-top:3px;font-weight:400}
+.gameicon{flex-shrink:0;display:grid;place-items:center;width:37px;height:37px;border-radius:11px;background:var(--soft);color:var(--accent)}
+.gamehead{display:flex;gap:10px;align-items:center}.gamehead h3{margin:0;font-size:17px}.gamehead small{font-size:12px;color:var(--muted)}
+.gameplayers{display:flex;flex-wrap:wrap;gap:5px}.gameplayers .tag{overflow-wrap:anywhere;max-width:100%}
+.gameprivate{background:var(--soft);border-radius:12px;padding:12px;overflow-wrap:anywhere}.gameprivate p{font-size:17px;margin:6px 0 0}
+.gameclaims{display:grid;gap:8px}.gameclaim{border:1px solid var(--line);border-radius:10px;padding:10px}
+.gamecancel,.gamefooter{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.gamefooter{border-top:1px solid var(--line);padding-top:10px;flex-wrap:wrap}
+#gameguess{display:flex;gap:8px}#gameguess .field{min-width:0;flex:1;letter-spacing:4px;font-size:18px}#gameguess button{flex-shrink:0}
+@media(max-width:680px){.gamechoice{padding:10px}.gameprivate p{font-size:16px}.gamefooter button{min-height:40px}}
