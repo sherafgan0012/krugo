@@ -245,6 +245,21 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       assert.ok((await B.call('/api/activity-notifications')).some(n=>n.event_id===event&&n.kind==='group_message'));
       const messages=await B.call(route(event,'messages'));await B.call(route(event,'read'),{message_id:String(messages.at(-1).id)});
       assert.ok(!(await B.call('/api/activity-notifications')).some(n=>n.event_id===event&&n.kind==='group_message'));
+      const mid=String(messages.at(-1).id),action=route(event,'message-action'),info=route(event,'message-info/'+mid);
+      const receipts=await A.call(info);assert.ok(receipts.readers.some(x=>x.id===b.id&&x.seen&&x.read_at));
+      assert.equal((await B.call(info)).readers.length,0);
+      await B.call(action,{action:'edit',ids:[mid],body:'Unauthorized'},403);
+      await B.call(action,{action:'react',ids:[mid],emoji:'❤️',selected:true});
+      await B.call(action,{action:'react',ids:[mid],emoji:'😂',selected:true});
+      assert.deepEqual((await A.call(info)).reacted.map(x=>x.emoji),['😂']);
+      await A.call(action,{action:'edit',ids:[mid],body:'Fictional edited hello'});
+      await B.call(route(event,'messages'),{message:'Fictional quoted reply',reply_to:mid},201);
+      assert.equal((await B.call(route(event,'messages'))).at(-1).reply.body,'Fictional edited hello');
+      await B.call(action,{action:'pin',ids:[mid],selected:true},403);await A.call(action,{action:'pin',ids:[mid],selected:true});
+      await B.call(action,{action:'star',ids:[mid],selected:true});assert.equal((await B.call(route(event,'messages?view=starred'))).length,1);assert.equal((await A.call(route(event,'messages?view=starred'))).length,0);
+      await B.call(action,{action:'hide',ids:[mid]});assert.ok(!(await B.call(route(event,'messages'))).some(m=>String(m.id)===mid));assert.ok((await A.call(route(event,'messages'))).some(m=>String(m.id)===mid));
+      await A.call(action,{action:'delete',ids:[mid]});const deleted=(await A.call(route(event,'messages'))).find(m=>String(m.id)===mid);assert.ok(deleted.deleted_at);assert.equal(deleted.body,'');assert.equal(deleted.pinned_at,null);
+
       poll=(await A.call(route(event,'polls'),{kind:'place',question:'Which fictional place?',options:['A','B']},201)).id;
       await B.call(route(event,'vote'),{poll_id:poll,option:1});await A.call(route(event,'closepoll'),{poll_id:poll});
       await A.call(route(event,'plan'),{location:'Fictional cafe',area:'Central'});
@@ -267,6 +282,16 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
     await t.test('connection invitations retain consent and restrictions',async()=>{
       await C.call('/api/people/'+a.id+'/connect',{action:'request'});
       await A.call('/api/people/'+c.id+'/connect',{action:'accept'});
+      const ac='/api/people/'+c.id,ca='/api/people/'+a.id;
+      await A.call(ac+'/messages',{message:'Fictional private message'},201);
+      const dm=(await C.call(ca+'/messages')).at(-1),dmId=String(dm.id);
+      await B.call('/api/people/'+a.id+'/message-info/'+dmId,undefined,403);
+      assert.equal((await A.call(ac+'/message-info/'+dmId)).readers[0].seen,false);
+      await C.call(ca+'/read',{message_id:dmId});assert.ok((await A.call(ac+'/message-info/'+dmId)).readers[0].read_at);
+      await C.call(ca+'/message-action',{action:'react',ids:[dmId],emoji:'🙏',selected:true});assert.equal((await A.call(ac+'/message-info/'+dmId)).reacted[0].emoji,'🙏');
+      await C.call(ca+'/message-action',{action:'delete',ids:[dmId]},403);
+      await A.call(ac+'/message-action',{action:'delete',ids:[dmId]});assert.ok((await C.call(ca+'/messages')).at(-1).deleted_at);
+
       const list=await C.call(route(second,'invite-connections'));assert.ok(list.some(u=>u.id===a.id));
       assert.equal((await C.call(route(second,'invite-connections'),{targets:[a.id]})).sent,1);
       assert.equal((await C.call(route(second,'invite-connections'),{targets:[a.id]})).sent,0);
