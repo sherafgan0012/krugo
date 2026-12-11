@@ -48,6 +48,7 @@ function register(app,pool,auth){
  await c.query("UPDATE beta_events SET deleted_at=COALESCE(deleted_at,now()),title='Deleted activity',description='',location='',area='',cover_jpeg=NULL WHERE host=$1",[id]);
  await c.query("UPDATE beta_join_requests SET status='cancelled',seen=true,updated_at=now() WHERE event_id IN(SELECT id FROM beta_events WHERE host=$1) AND status='pending'",[id]);
  await c.query('DELETE FROM beta_saved WHERE user_id=$1 OR event_id IN(SELECT id FROM beta_events WHERE host=$1)',[id]);
+ await require('./chat-actions').clearAccount(c,id);
  await c.query('DELETE FROM beta_reactions WHERE user_id=$1 OR message_id IN(SELECT id FROM beta_messages WHERE user_id=$1)',[id]);
  await c.query('DELETE FROM beta_messages WHERE user_id=$1',[id]);
  await c.query('DELETE FROM beta_direct_messages WHERE sender=$1 OR recipient=$1',[id]);
