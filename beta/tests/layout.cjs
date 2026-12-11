@@ -18,7 +18,7 @@ await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.
 const freshContext=await browser.newContext({viewport:{width:393,height:800},reducedMotion:'reduce'});
 const freshPage=await freshContext.newPage();
 await freshPage.route('**/api/bootstrap',r=>r.fulfill({status:401,contentType:'application/json',body:JSON.stringify({error:'Test sign-in required'})}));
-await freshPage.goto(base);await freshPage.locator('#accountform').waitFor();
+await freshPage.goto(base);await freshPage.locator('#accountform').waitFor();assert.equal(await freshPage.locator('#krugo-startup').count(),0,'No blocking startup splash');
 assert.equal(await freshPage.locator('html').getAttribute('lang'),'ru');assert.equal(await freshPage.locator('#lang').innerText(),'EN');
 await freshPage.locator('#lang').click();assert.equal(await freshPage.locator('html').getAttribute('lang'),'en');
 await freshPage.reload();await freshPage.locator('#accountform').waitFor();assert.equal(await freshPage.locator('html').getAttribute('lang'),'en');await freshContext.close();

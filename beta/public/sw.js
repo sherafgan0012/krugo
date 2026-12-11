@@ -1,9 +1,20 @@
 'use strict';
-// Deliberately network-first: never cache authenticated responses, messages, profiles or images.
-self.addEventListener('install',()=>self.skipWaiting());
-self.addEventListener('activate',event=>event.waitUntil(self.clients.claim()));
+// Only the public app shell is stored. Never cache authenticated API responses,
+// messages, user profiles, uploaded images, or any other private content.
+const CACHE='krugo-public-shell-338';
+const SHELL='/';
+const ASSETS=['/theme-init.js?v=334','/style.css?v=336','/discovery.js?v=333','/images.js?v=333','/media-ui.js?v=333','/games-ui.js?v=333','/pilot-ui.js?v=333','/app.js?v=338'];
+const publicRequest=url=>new Request(url,{credentials:'omit',cache:'reload',redirect:'error'});
+self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll([SHELL,...ASSETS].map(publicRequest));await self.skipWaiting()})()));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('krugo-public-shell-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
 self.addEventListener('fetch',event=>{
  const req=event.request,u=new URL(req.url);
- if(req.method!=='GET'||u.origin!==self.location.origin||req.mode!=='navigate'||u.pathname!=='/')return;
- event.respondWith(fetch(req).catch(()=>new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#15171c"><title>KruGo — Offline</title><body style="background:#15171c;color:#f2f3f6;font:16px system-ui;padding:32px"><h1 style="color:#ffac70">KruGo.</h1><p>Connection unavailable. Reconnect and reopen KruGo.</p><p>Нет соединения. Подключитесь к интернету и снова откройте KruGo.</p><p><a style="color:#ffac70" href="/">Try again / Повторить</a></p></body></html>',{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}})));
+ if(req.method!=='GET'||u.origin!==self.location.origin)return;
+ if(req.mode==='navigate'&&u.pathname==='/'){
+   const fresh=(async()=>{const response=await fetch(publicRequest(SHELL));if(response.ok&&response.headers.get('content-type')?.includes('text/html')){const cache=await caches.open(CACHE);await cache.put(SHELL,response.clone())}return response})();
+   event.waitUntil(fresh.then(()=>{},()=>{}));
+   event.respondWith((async()=>{const cache=await caches.open(CACHE);return (await cache.match(SHELL))||await fresh})());
+ }else if(ASSETS.includes(u.pathname+u.search)){
+   event.respondWith((async()=>{const cache=await caches.open(CACHE);const cached=await cache.match(req);if(cached)return cached;const response=await fetch(publicRequest(u.pathname+u.search));if(response.ok)await cache.put(req,response.clone());return response})());
+ }
 });

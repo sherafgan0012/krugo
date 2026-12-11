@@ -1,6 +1,6 @@
 'use strict';
 const sharp=require('sharp');
-const iconSvg=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" fill="#15171c"/><g transform="translate(256 256) scale(.74) translate(-256 -256)"><rect x="104" y="104" width="304" height="304" rx="76" fill="#ffac70"/><path d="M183 169h36v101l66-72h49l-72 76 76 77h-50l-69-70v70h-36z" fill="#26180f"/><circle cx="337" cy="339" r="13" fill="#26180f"/></g></svg>');
+const iconSvg=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512"><rect width="512" height="512" fill="#15171c"/><g transform="translate(256 256) scale(.48) translate(-256 -256)"><rect x="104" y="104" width="304" height="304" rx="76" fill="#ffac70"/><path d="M183 169h36v101l66-72h49l-72 76 76 77h-50l-69-70v70h-36z" fill="#26180f"/><circle cx="337" cy="339" r="13" fill="#26180f"/></g></svg>');
 const icons=new Map();
 async function migrate(pool){await pool.query("CREATE TABLE IF NOT EXISTS beta_pilot_feedback(user_id text PRIMARY KEY REFERENCES beta_users(id),rating int NOT NULL CHECK(rating BETWEEN 1 AND 5),category text NOT NULL CHECK(category IN ('bug','idea','experience')),comment text NOT NULL,updated_at timestamptz NOT NULL DEFAULT now())")}
 function register(app,pool,auth){
