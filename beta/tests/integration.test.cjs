@@ -31,6 +31,18 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       const upgraded=await C.call('/api/account/upgrade',{username:'tester_gamma',password:pass});assert.equal(upgraded.id,c.id);
       await C.call('/api/logout',{});const logged=await C.call('/api/account/login',{username:'tester_gamma',password:pass});assert.equal(logged.id,c.id);
       await A.call('/api/admin/overview',undefined,401);
+      // Synthetic endpoint: the test server disables the delivery worker, so no external push is sent.
+      const k=require('node:crypto').createECDH('prime256v1');k.generateKeys();
+      const subscription={endpoint:'https://fcm.googleapis.com/fcm/send/fictional-test-'+randomBytes(8).toString('hex'),keys:{p256dh:k.getPublicKey().toString('base64url'),auth:randomBytes(16).toString('base64url')}};
+      const pub=await A.call('/api/push/key');assert.ok(pub.publicKey);
+      assert.deepEqual(await A.call('/api/push/status',{endpoint:subscription.endpoint}),{registered:false,active:false});
+      await A.call('/api/push/subscribe',{subscription,lang:'en',muted:[]});
+      assert.deepEqual(await A.call('/api/push/status',{endpoint:subscription.endpoint}),{registered:true,active:true});
+      assert.deepEqual(await B.call('/api/push/status',{endpoint:subscription.endpoint}),{registered:false,active:false});
+      await B.call('/api/push/subscribe',{subscription,lang:'en',muted:[]},409);
+      await A.call('/api/push/unsubscribe',{endpoint:subscription.endpoint});
+      assert.deepEqual(await A.call('/api/push/status',{endpoint:subscription.endpoint}),{registered:false,active:false});
+
     });
     await t.test('six independent bot users: concurrent joining, capacity, chat and membership',async()=>{
       const D=client(),E=client(),F=client();
