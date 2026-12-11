@@ -14,9 +14,9 @@ test('points awarded for finished games only and per eligible player',()=>{
  assert.equal(score({...imp,winner:'impostor'},'a'),10);
  assert.equal(score({...imp,winner:'impostor'},'b'),0);
 });
-test('only actual host can start or cancel even when creator is another member',()=>{
+test('game leader starts and leader or host can cancel',()=>{
  const s=fresh('codebreaker','a');act(s,'b',false,{action:'join'},true);act(s,'c',false,{action:'join'},true);
- assert.throws(()=>act(s,'a',false,{action:'start'},true));assert.throws(()=>act(s,'a',false,{action:'cancel'},true));
- assert.equal(view(s,'a',false,{}).owner,false);act(s,'b',true,{action:'start'},true);assert.equal(s.phase,'playing');
+ assert.throws(()=>act(s,'b',true,{action:'start'},true));assert.throws(()=>act(s,'c',false,{action:'cancel'},true));
+ assert.equal(view(s,'a',false,{}).owner,true);act(s,'a',false,{action:'start'},true);assert.equal(s.phase,'playing');act(s,'b',true,{action:'cancel'},true);assert.equal(s.phase,'cancelled');
  assert.notEqual(key(s),key(fresh('codebreaker','a')));
 });
