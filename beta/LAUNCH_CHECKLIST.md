@@ -43,3 +43,7 @@ Do not put real access codes, database credentials, private messages or personal
 - [ ] Use fictional profiles, synthetic images and simulated activities only; do not collect real personal data or arrange real meetings before resolving Russian localization, operator and security obligations.
 - [ ] Configure the separate administrator access code before collecting pilot feedback. Feedback is one editable response per tester, exportable and deletable with the account.
 - [ ] Confirm free-tier capacity and acceptable cold-start latency; no uptime guarantee.
+
+## Code-free pilot limits
+- Registration requires adult and test-only confirmation; the server caps live accounts at 50 by default (PILOT_ACCOUNT_CAP, maximum 100). Set PILOT_REGISTRATION=closed in the service environment to stop new guest and persistent registrations without affecting existing sign-ins. Share only with selected technical testers; anyone who obtains the URL may sign up while registration is open.
+- Admin entrance is a link to the protected dashboard, not a way to self-assign administrator privileges. Configure a separate strong ADMIN_ACCESS_CODE in Render if not already configured.
