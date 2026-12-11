@@ -21,7 +21,7 @@ await freshPage.route('**/api/bootstrap',r=>r.fulfill({status:401,contentType:'a
 await freshPage.goto(base);await freshPage.locator('#accountform').waitFor();assert.equal(await freshPage.locator('#krugo-startup').count(),0,'No blocking startup splash');
 assert.equal(await freshPage.locator('html').getAttribute('lang'),'ru');assert.equal(await freshPage.locator('#lang').innerText(),'EN');
 await freshPage.locator('#lang').click();assert.equal(await freshPage.locator('html').getAttribute('lang'),'en');
-await freshPage.reload();await freshPage.locator('#accountform').waitFor();assert.equal(await freshPage.locator('html').getAttribute('lang'),'en');await freshContext.close();
+await freshPage.reload();await freshPage.locator('#accountform').waitFor();assert.equal(await freshPage.locator('html').getAttribute('lang'),'en');await freshPage.goto(base+'/download.html');await freshPage.locator('#install').waitFor();assert.equal(await freshPage.locator('html').getAttribute('lang'),'ru');assert.ok(await freshPage.locator('#install').isVisible());await freshPage.locator('#language').click();assert.equal(await freshPage.locator('html').getAttribute('lang'),'en');await freshPage.locator('#install').click();await freshPage.locator('#instructions').waitFor({state:'visible'});assert.equal(await freshPage.locator('#install').getAttribute('aria-expanded'),'true');assert.ok(await freshPage.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1));await freshContext.close();
 for(const width of [320,360,393,768,1280])for(const lang of ['en','ru']){
 const context=await browser.newContext({viewport:{width,height:width>=768?900:800},reducedMotion:'reduce'});
 await context.addInitScript(v=>localStorage.setItem('krugo.beta.lang',v),lang);

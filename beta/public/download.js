@@ -1,0 +1,11 @@
+'use strict';
+let lang='ru',promptEvent=null;const button=document.getElementById('install'),instructions=document.getElementById('instructions'),status=document.getElementById('install-status'),language=document.getElementById('language');
+try{if(localStorage.getItem('krugo.download.lang')==='en')lang='en'}catch{}
+const installed=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function applyLanguage(){document.documentElement.lang=lang;document.querySelectorAll('[data-ru][data-en]').forEach(el=>el.textContent=el.dataset[lang]);language.textContent=lang==='ru'?'EN':'RU';language.setAttribute('aria-label',lang==='ru'?'Switch to English':'Переключить на русский');document.title=lang==='ru'?'KruGo — Больше жизни, меньше ленты':'KruGo — Less scrolling. More living.';if(installed())button.querySelector('span').textContent=lang==='ru'?'Открыть KruGo':'Open KruGo';}
+language.addEventListener('click',()=>{lang=lang==='ru'?'en':'ru';try{localStorage.setItem('krugo.download.lang',lang)}catch{}applyLanguage();status.textContent=''});
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();promptEvent=event});
+window.addEventListener('appinstalled',()=>{promptEvent=null;applyLanguage();button.querySelector('span').textContent=lang==='ru'?'Открыть KruGo':'Open KruGo';button.dataset.installed='true';instructions.hidden=false;status.textContent=lang==='ru'?'Приложение установлено.':'App installed.'});
+button.addEventListener('click',async()=>{if(installed()||button.dataset.installed==='true'){location.href='/';return}if(promptEvent){const event=promptEvent;promptEvent=null;try{await event.prompt();const choice=await event.userChoice;if(choice.outcome==='accepted'){button.dataset.installed='true';button.querySelector('span').textContent=lang==='ru'?'Открыть KruGo':'Open KruGo';return}}catch{}}instructions.hidden=false;button.setAttribute('aria-expanded','true');instructions.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})});
+applyLanguage();
+if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).catch(()=>{});
