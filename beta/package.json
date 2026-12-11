@@ -7,7 +7,8 @@
   },
   "scripts": {
     "start": "node server.js",
-    "check": "node --check accounts.js && node --check admin.js && node --check public/admin-ui.js && node --check server.js && node --check public/app.js && node --check public/discovery.js && node --test tests/discovery.test.cjs && node --test tests/accounts.test.cjs"
+    "check": "node --check accounts.js && node --check admin.js && node --check public/admin-ui.js && node --check server.js && node --check public/app.js && node --check public/discovery.js && node --test tests/discovery.test.cjs && node --test tests/accounts.test.cjs",
+    "test:integration": "node --test tests/integration.test.cjs"
   },
   "dependencies": {
     "express": "^5.1.0",
