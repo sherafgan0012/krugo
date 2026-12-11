@@ -14,7 +14,7 @@
     return events.filter(e=>{
       if(!isUpcoming(e,today))return false;
       const d=eventDay(e);
-      if(city!=='all'&&e.city!==city)return false;
+      if(!e.discussion_only&&city!=='all'&&e.city!==city)return false;
       if(area&&normalize(e.area)!==area)return false;
       if(category!=='all'&&e.category!==category)return false;
       if(filters.available&&!hasSpace(e))return false;
@@ -25,7 +25,7 @@
       if(q&&!normalize([e.title,e.description,e.location,e.area,e.city,localize.city?.(e.city),localize.category?.(e.category)].join(' ')).includes(q))return false;
       return true;
     }).sort((a,b)=>{
-      const x=eventDay(a),y=eventDay(b);
+      if(Boolean(a.discussion_only)!==Boolean(b.discussion_only))return a.discussion_only?-1:1;const x=eventDay(a),y=eventDay(b);
       return (x||'9999-12-31').localeCompare(y||'9999-12-31')||Number(hasSpace(b))-Number(hasSpace(a))||String(a.title).localeCompare(String(b.title));
     });
   }
