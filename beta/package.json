@@ -1,17 +1,18 @@
 {
   "name": "krugo-beta",
-  "version": "2.3.2",
+  "version": "2.4.0",
   "private": true,
   "engines": {
     "node": ">=22"
   },
   "scripts": {
     "start": "node server.js",
-    "check": "node --check privacy.js && node --check accounts.js && node --check admin.js && node --check public/admin-ui.js && node --check server.js && node --check public/app.js && node --check public/discovery.js && node --test tests/discovery.test.cjs && node --test tests/accounts.test.cjs",
+    "check": "node --check media.js && node --check public/images.js && node --check public/media-ui.js && node --check privacy.js && node --check accounts.js && node --check admin.js && node --check public/admin-ui.js && node --check server.js && node --check public/app.js && node --check public/discovery.js && node --test tests/discovery.test.cjs && node --test tests/accounts.test.cjs && node --test tests/media.test.cjs",
     "test:integration": "node --test tests/integration.test.cjs"
   },
   "dependencies": {
     "express": "^5.1.0",
-    "pg": "^8.13.1"
+    "pg": "^8.13.1",
+    "sharp": "^0.34.5"
   }
 }
