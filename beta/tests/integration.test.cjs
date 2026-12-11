@@ -79,6 +79,13 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       await A.call(route(small,'capacity'),{capacity:4});
       assert.equal((await A.call('/api/events')).find(e=>e.id===small).capacity,4);
       await refused[1].call(route(small,'join'),{},409);
+      await A.call(route(small,'capacity'),{capacity:6,locked:true});
+      await refused[1].call(route(small,'join'),{},409);
+      await admitted[1].call(route(small,'messages'),{message:'Chat remains available while locked'},201);
+      assert.equal((await A.call('/api/events')).find(e=>e.id===small).join_locked,true);
+      await admitted[1].call(route(small,'capacity'),{capacity:6,locked:false},403);
+      await A.call(route(small,'capacity'),{capacity:6,locked:false});
+      await refused[1].call(route(small,'join'),{});
       await A.call(route(small,'delete'),{});
       const full=(await D.call('/api/events',{title:'Fictional six-bot chat check',capacity:6,join_mode:'open'},201)).id;
       await Promise.all(clients.filter(x=>x!==D).map(x=>x.call(route(full,'join'),{})));
@@ -149,7 +156,7 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       await B.call(route(event,'requests'),undefined,403);
       await B.call(route(event,'request'),{action:'accept',target:b.id},403);
       assert.equal((await A.call(route(event,'requests')))[0].id,b.id);
-      await A.call(route(event,'request'),{action:'accept',target:b.id});
+      await A.call(route(event,'capacity'),{capacity:6,locked:true});await A.call(route(event,'request'),{action:'accept',target:b.id},409);await A.call(route(event,'capacity'),{capacity:6,locked:false});await A.call(route(event,'request'),{action:'accept',target:b.id});
       await B.call(route(event,'messages'));
       await B.call(route(event,'delete'),{},403);
     });

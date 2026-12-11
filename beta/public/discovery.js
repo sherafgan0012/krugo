@@ -6,7 +6,7 @@
   const weekend=key=>{const day=new Date(key+'T12:00:00Z').getUTCDay();const start=day===0?addDays(key,-1):addDays(key,(6-day+7)%7);return [start,addDays(start,1)]};
   const normalize=value=>String(value??'').trim().normalize('NFKC').toLowerCase().replace(/\s+/g,' ');
   const eventDay=e=>e?.meeting_at?dateKey(e.meeting_at):'';
-  const hasSpace=e=>Number(e.count)<Number(e.capacity);
+  const hasSpace=e=>!e.join_locked&&Number(e.count)<Number(e.capacity);
   const isUpcoming=(e,today)=>!e.completed_at&&!e.deleted_at&&(!eventDay(e)||eventDay(e)>=today);
   function filterEvents(events,filters={},today=dateKey(Date.now()),localize={}){
     const q=normalize(filters.query),city=filters.city||'all',area=normalize(filters.area||''),category=filters.category||'all',when=filters.when||'all';
