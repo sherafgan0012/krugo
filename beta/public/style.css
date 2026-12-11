@@ -393,9 +393,6 @@ footer button[data-tab=create].active{background:transparent}
 
 /* 2.3 — compact, consistent design tokens and selectable palettes */
 :root{--accent:#5d3ec5;--hero:#5032ac;--soft:#eee9fb;--bg:#faf9fc;--ink:#252136;--line:#e6e1ef;--warm:#ffb89c;--hero-text:#f2ecff;--hero-subtle:#e0d5ff;--accent-border:#aa97e3;--accent-meter:#8c73d9;--radius:14px;--nav-height:62px;--header-height:54px}
-:root[data-palette=ocean]{--accent:#087b77;--hero:#075b59;--soft:#e1f3ef;--bg:#f6faf8;--ink:#193637;--line:#dce9e5;--warm:#f2bd84;--hero-text:#e3f6f2;--hero-subtle:#ccece6;--accent-border:#8cc9bd;--accent-meter:#32a69a}
-:root[data-palette=indigo]{--accent:#315fc2;--hero:#24438c;--soft:#e7effc;--bg:#f7f9fc;--ink:#222d43;--line:#e0e7f2;--warm:#efc49d;--hero-text:#edf3ff;--hero-subtle:#d5e3fc;--accent-border:#a3b9eb;--accent-meter:#648ce1}
-:root[data-palette=terracotta]{--accent:#a74735;--hero:#873a2b;--soft:#faeae3;--bg:#fcf9f6;--ink:#3b2a25;--line:#ecdfd7;--warm:#e5b969;--hero-text:#fff2e9;--hero-subtle:#f5d6c6;--accent-border:#d8aa96;--accent-meter:#ca8169}
 :root[data-palette] .welcome-layout .accounttabs,.alertbutton,.chatsegments,.profilecounts,.warn,.approvaltag,.hostbadge,.repeatnotice,.invitationentry,.filteroption:has(input:checked),.joinchoice:has(input:checked),.feedbacklink,.todaystrip{background:var(--soft);color:var(--accent)}
 :root[data-palette] .hostbadge,:root[data-palette] .approvaltag,:root[data-palette] .feedbacklink{color:var(--accent)}
 :root[data-palette] .mine .bubble{background:var(--soft);border-color:var(--soft)}
@@ -864,3 +861,19 @@ button.primary,button.secondary{min-height:var(--control);padding:9px 13px;font-
 /* Always visible installation entry before sign-in or app initialization. */
 .installstrip{display:flex;justify-content:center;padding:7px 12px 0}.installstrip a{display:flex;align-items:center;justify-content:center;gap:6px;min-height:38px;max-width:440px;width:100%;padding:7px 12px;border-radius:10px;background:#ffac70;color:#26180f!important;text-decoration:none;font-size:13px;font-weight:750}.installstrip[hidden]{display:none!important}.installguide{background:#15171c;color:#f2f3f6}.installguide .panel{background:#20232b;border-color:#383d48}.installguide a{color:#ffac70}.installguide .installback{display:block;background:#ffac70;color:#26180f;text-align:center;padding:12px;border-radius:10px;text-decoration:none;font-weight:700}.installguide h2{margin-top:20px}.installguide hr{border:0;border-top:1px solid #383d48;margin:20px 0}
 @media(display-mode:standalone){.installstrip{display:none!important}}
+
+/* 3.3 — three curated palettes and four sign-in choices */
+:root[data-palette=cream]{--bg:#f5f0e5;--ink:#211e1a;--muted:#70685e;--line:#ded5c7;--soft:#ece3d4;--accent:#211e1a;--hero:#26231f;--warm:#d9bd94;--hero-text:#f5ebda;--hero-subtle:#e3cda9;--accent-border:#b79a71;--accent-meter:#7e6a51}
+:root[data-palette=cream] :is(.panel,.card,.thread,.welcome-layout,.dialog,.empty,.convhead,.compose,footer,button,.field){background:#fffaf0;border-color:var(--line)}
+:root[data-palette=cream] .primary,:root[data-palette=cream] .compactcategories .category.active,:root[data-palette=cream] .compactcategories .quicktoday.selected,:root[data-palette=cream] .convhead .gametoplevel{background:#211e1a;color:#fffaf0;border-color:#211e1a}
+:root[data-palette=cream] :is(header,.conv,.composerrow textarea,.fact){background:#f9f4e9}
+:root[data-palette=cream] .mine .bubble{background:#e8dfce;border-color:#ded5c7;color:#211e1a}
+:root[data-palette=cream] .bubble{background:#fffaf0;color:#211e1a}
+:root[data-palette=cream] .compactcategories .quicktoday:not(.selected){background:#ece3d4;color:#211e1a;border-color:#ded5c7}
+:root[data-palette=cream] .cardplace,:root[data-palette=cream] .groupcount{color:#70685e}
+:root[data-palette=cream] .gamechoice[data-kind=impostor]{background:#e9e3da}
+:root[data-palette=cream] .gamechoice[data-kind=mission]{background:#efe1ca}
+:root[data-palette=cream] .gamechoice[data-kind=codebreaker]{background:#e3e5da}
+.welcome-layout .accounttabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}
+.welcome-layout .accounttabs .admintab{display:grid;place-items:center;min-height:40px;padding:8px;color:var(--accent);border:1px solid var(--line);border-radius:10px;font-size:12px;font-weight:650;text-decoration:none}
+@media(min-width:681px){.welcome-layout .accounttabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
