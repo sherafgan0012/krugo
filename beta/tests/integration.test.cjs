@@ -256,8 +256,8 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       await B.call(route(event,'messages'),{message:'Fictional quoted reply',reply_to:mid},201);
       assert.equal((await B.call(route(event,'messages'))).at(-1).reply.body,'Fictional edited hello');
       await B.call(action,{action:'pin',ids:[mid],selected:true},403);await A.call(action,{action:'pin',ids:[mid],selected:true});
-      await B.call(action,{action:'star',ids:[mid],selected:true});assert.equal((await B.call(route(event,'messages?view=starred'))).length,1);assert.equal((await A.call(route(event,'messages?view=starred'))).length,0);
-      await B.call(action,{action:'hide',ids:[mid]});assert.ok(!(await B.call(route(event,'messages'))).some(m=>String(m.id)===mid));assert.ok((await A.call(route(event,'messages'))).some(m=>String(m.id)===mid));
+      assert.ok((await B.call(route(event,'messages'))).every(m=>!m.has_starred));await B.call(action,{action:'star',ids:[mid],selected:true});assert.ok((await B.call(route(event,'messages'))).every(m=>m.has_starred));assert.ok((await A.call(route(event,'messages'))).every(m=>!m.has_starred));assert.equal((await B.call(route(event,'messages?view=starred'))).length,1);assert.equal((await A.call(route(event,'messages?view=starred'))).length,0);
+      await B.call(action,{action:'hide',ids:[mid]});assert.ok((await B.call(route(event,'messages'))).every(m=>!m.has_starred));assert.ok(!(await B.call(route(event,'messages'))).some(m=>String(m.id)===mid));assert.ok((await A.call(route(event,'messages'))).some(m=>String(m.id)===mid));
       await A.call(action,{action:'delete',ids:[mid]});const deleted=(await A.call(route(event,'messages'))).find(m=>String(m.id)===mid);assert.ok(deleted.deleted_at);assert.equal(deleted.body,'');assert.equal(deleted.pinned_at,null);
 
       poll=(await A.call(route(event,'polls'),{kind:'place',question:'Which fictional place?',options:['A','B']},201)).id;
