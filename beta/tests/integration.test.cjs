@@ -27,7 +27,7 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
     const route=(id,s)=>'/api/events/'+id+'/'+s;
     await t.test('authentication and persistent sign-in',async()=>{
       await A.call('/api/me',undefined,401);
-      await A.call('/api/account/register',{username:'tester_invalid',password:pass,adult:true},403);await C.call('/api/session',{adult:false,synthetic:true},403);a=await register(A,'tester_alpha');b=await register(B,'tester_beta');c=await C.call('/api/session',{adult:true,synthetic:true});
+      await A.call('/api/account/register',{username:'tester_invalid',password:pass,adult:true},403);await C.call('/api/session',{adult:false,synthetic:true},403);a=await register(A,'tester_alpha');assert.ok(!(await A.call('/api/events')).some(e=>e.id.startsWith('sample-')));b=await register(B,'tester_beta');c=await C.call('/api/session',{adult:true,synthetic:true});
       const upgraded=await C.call('/api/account/upgrade',{username:'tester_gamma',password:pass});assert.equal(upgraded.id,c.id);
       await C.call('/api/logout',{});const logged=await C.call('/api/account/login',{username:'tester_gamma',password:pass});assert.equal(logged.id,c.id);
       await A.call('/api/admin/overview',undefined,401);
