@@ -971,7 +971,7 @@ button.primary,button.secondary{min-height:var(--control);padding:9px 13px;font-
 .groupnavoverlay .dialoghead h2{font-size:19px;line-height:1.3;font-weight:700}
 .groupnavoverlay .dialoghead>button{width:38px;height:38px;min-width:38px;font-size:19px;border-radius:11px}
 .groupnavoverlay .groupback{font-size:28px!important}
-.groupdialogbody{flex:1;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:thin;padding:0 1px 5px}
+.groupdialogbody{flex:1;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;-ms-overflow-style:none;padding:0 1px 5px}
 .groupnavoverlay .groupmenutitle{gap:12px;margin:6px 0 13px}.groupnavoverlay .groupmenutitle h3{font-size:18px}.groupnavoverlay .groupmenutitle small{font-size:12px}
 .groupnavoverlay .groupmenurow{padding:9px 3px;gap:12px;min-height:50px}.groupnavoverlay .groupmenuicon{flex-basis:32px;height:32px;border-radius:10px;font-size:18px}
 .groupnavoverlay .groupmenutext b{font-size:14px;line-height:1.35}.groupnavoverlay .groupmenutext small{font-size:12px;line-height:1.3}
@@ -986,3 +986,7 @@ button.primary,button.secondary{min-height:var(--control);padding:9px 13px;font-
  .groupnavoverlay[data-group-motion=back] .groupdialogbody{animation:kruGroupBack .24s cubic-bezier(.22,.75,.22,1) both}
 }
 @media(max-width:680px){.groupnavoverlay .dialog{padding:16px 16px;width:min(440px,100%);height:min(570px,84dvh)}.groupnavoverlay .dialoghead h2{font-size:18px}.groupnavoverlay .groupmenurow{min-height:48px;gap:10px}}
+
+/* Hide visual scroll indicators without disabling group menu scrolling. */
+.groupdialogbody::-webkit-scrollbar,.groupnavoverlay .dialog::-webkit-scrollbar{display:none;width:0;height:0}
+.groupnavoverlay .dialog{scrollbar-width:none}

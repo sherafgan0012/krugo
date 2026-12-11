@@ -1,9 +1,9 @@
 'use strict';
 // Only the public app shell is stored. Never cache authenticated API responses,
 // messages, user profiles, uploaded images, or any other private content.
-const CACHE='krugo-public-shell-348';
+const CACHE='krugo-public-shell-349';
 const SHELL='/';
-const ASSETS=['/theme-init.js?v=334','/style.css?v=347','/discovery.js?v=344','/images.js?v=333','/media-ui.js?v=346','/games-ui.js?v=333','/pilot-ui.js?v=333','/app.js?v=348'];
+const ASSETS=['/theme-init.js?v=334','/style.css?v=349','/discovery.js?v=344','/images.js?v=333','/media-ui.js?v=346','/games-ui.js?v=333','/pilot-ui.js?v=333','/app.js?v=348'];
 const publicRequest=url=>new Request(url,{credentials:'omit',cache:'reload',redirect:'error'});
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll([SHELL,...ASSETS].map(publicRequest));await self.skipWaiting()})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('krugo-public-shell-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
