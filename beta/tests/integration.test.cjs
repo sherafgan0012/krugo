@@ -281,8 +281,12 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       assert.ok((await A.call('/api/activity-notifications')).some(n=>n.event_id===second&&n.kind==='activity_cancelled'));
     });
     await t.test('administrator boundaries, moderation and suspension',async()=>{
-      await admin.call('/api/admin/login',{code},403);
-      await admin.call('/api/admin/login',{code:adminCode});
+      await pool.query("INSERT INTO beta_users(id,alias,display_name,username,token_hash,expires) VALUES('nova-admin-host','Nova','Nova','nova',$1,now())",[randomBytes(32).toString('hex')]);
+      await admin.call('/api/admin/login',{code:adminCode},403);
+      await admin.call('/api/account/login',{username:'nova',password:code},401);
+      const nova=await admin.call('/api/account/login',{username:'Nova',password:adminCode});assert.equal(nova.id,'nova-admin-host');
+      assert.equal((await admin.call('/api/me')).id,'nova-admin-host');await admin.call('/api/admin/me');await A.call('/api/admin/me',undefined,401);
+      await A.call('/api/account/register',{username:'nova',password:pass,adult:true,synthetic:true},409);
       const reports=await admin.call('/api/admin/reports');const report=reports.find(r=>r.kind==='feedback');assert.ok(report);
       await admin.call('/api/admin/action',{action:'keep_hidden',feedback_id:report.feedback_id,note:'Fictional test'});
       await admin.call('/api/admin/action',{action:'suspend_account',target_id:b.id,note:'Fictional test'});
@@ -307,7 +311,7 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       await C.call('/api/account/delete',{password:next,confirm:'DELETE'});
       await C.call('/api/me',undefined,401);
       await C.call('/api/account/login',{username:'tester_gamma',password:next},401);
-      await admin.call('/api/admin/action',{action:'restore_account',target_id:c.id,note:'Fictional test'},409);
+      await admin.call('/api/admin/action',{action:'restore_account',target_id:c.id,note:'Fictional test'},409);await admin.call('/api/logout',{});await admin.call('/api/admin/me',undefined,401);
       const tombstone=await pool.query('SELECT username,password_hash,recovery_hash,account_deleted_at FROM beta_users WHERE id=$1',[c.id]);
       assert.equal(tombstone.rows[0].username,null);assert.equal(tombstone.rows[0].password_hash,null);assert.ok(tombstone.rows[0].account_deleted_at);
     });
