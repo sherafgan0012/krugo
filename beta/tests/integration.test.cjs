@@ -67,6 +67,28 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       await A.call(route(created,'delete'),{});
       assert.equal((await pool.query('SELECT cover_jpeg IS NULL AS cleared FROM beta_events WHERE id=$1',[created])).rows[0].cleared,true);
     });
+    await t.test('member-only game lobby and cooperative codebreaker',async()=>{
+      const endpoint=route(event,'game');
+      await C.call(endpoint,undefined,403);
+      await A.call(endpoint,{action:'create',kind:'codebreaker'});
+      await B.call(endpoint,{action:'join'});
+      await A.call(endpoint,{action:'start'},409);
+      await C.call(route(event,'join'),{});
+      await A.call(route(event,'request'),{action:'accept',target:c.id});
+      await C.call(endpoint,{action:'join'});
+      await B.call(endpoint,{action:'start'},409);
+      await A.call(endpoint,{action:'start'});
+      for(let round=1;round<=3;round++){
+        const views=await Promise.all([A,B,C].map(client=>client.call(endpoint)));
+        assert.ok(views.every(v=>v.game.round===round&&!Object.hasOwn(v.game,'puzzles')));
+        const nums=views.map(v=>Number(v.game.clue[0].match(/\d+$/)[0]));
+        const x=nums[0],y=nums[1]-x,z=nums[2]-y;
+        await A.call(endpoint,{action:'guess',answer:''+x+y+z});
+      }
+      const result=(await B.call(endpoint)).game;assert.equal(result.phase,'finished');assert.equal(result.solved,3);
+      await C.call(route(event,'leave'),{});
+      await C.call(endpoint,undefined,403);
+    });
     await t.test('chat, unread markers, polls and plan changes',async()=>{
       await A.call(route(event,'messages'),{message:'Fictional hello'},201);
       assert.ok((await B.call('/api/activity-notifications')).some(n=>n.event_id===event&&n.kind==='group_message'));
