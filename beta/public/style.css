@@ -31,3 +31,6 @@
 
 /* v1.5 private account onboarding */
 .accounttabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:16px 0}.accounttabs button{padding:9px 5px;font-size:12px}.accountpanel h2{margin-bottom:5px}.accountpanel button{margin-top:8px}.accountpanel .muted{line-height:1.55}
+
+/* Account privacy */
+.accountprivacy{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.deleteaccount{color:#a52b44;border-color:#e4b7c0}.accountprivacy button{font-size:13px}
