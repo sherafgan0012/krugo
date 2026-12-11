@@ -1,0 +1,34 @@
+# KruGo — private beta release gates
+
+The live beta is invite-gated, 18+, fictional test data only. Do not remove the beta gate or invite the public to real meetings until the following are satisfied.
+
+## Automated checks
+- [ ] All unit checks and the isolated PostgreSQL integration workflow pass on the release commit.
+- [ ] Add regression checks for any discovered failures before release.
+- [ ] Run concurrent join/capacity tests and abuse/rate-limit checks.
+- [ ] Check session invalidation, password change, password recovery and account deletion.
+
+## Manual acceptance (separate fictional accounts)
+- [ ] Test mobile and desktop, English and Russian; test accessibility, keyboard navigation and small-screen forms.
+- [ ] Registration, sign-in, guest conversion and persistence after logout.
+- [ ] Open and approval-based joining; host acceptance, decline, capacity, leave, completion and deletion.
+- [ ] Group chat, private messages, polls, read state, invitations, repeat activity, reminders and changed meeting details.
+- [ ] Confirmed attendance, feedback visibility, report/hide and administrator review.
+- [ ] Block/report flow and protection from non-member and non-admin access.
+- [ ] Verify deployment rollback and restoration from an isolated backup.
+
+## Public launch gates
+- [ ] Confirm applicable privacy, data localization, retention, age and platform rules with qualified advice for the intended market and actual hosting/processing arrangement.
+- [ ] Document data inventory and processors; publish understandable privacy notice, terms and community standards.
+- [ ] Implement account deletion and export, password recovery, consent where required, moderation escalation, appeals and abuse prevention.
+- [ ] Confirm actual administrator access is configured with a separate strong secret; never reuse the beta code.
+- [ ] Review authentication, session handling, origin checks, security headers, dependencies, logs and rate limiting; obtain an independent security review.
+- [ ] Select hosting and backup arrangements appropriate to the launch jurisdiction and anticipated load. Free-tier sleep/capacity is not a production availability commitment.
+- [ ] Test a limited private pilot with fictional data, then determine whether a real-user pilot is lawful and operationally supported.
+- [ ] Only enable public registration after explicit owner approval.
+
+## Test execution
+GitHub Actions workflow: .github/workflows/krugo-beta.yml. It creates a disposable PostgreSQL service, runs npm run check and npm run test:integration.
+For local integration tests, supply TEST_DATABASE_URL pointing to an empty localhost database named krugo_test. The test refuses non-local or non-empty databases and never deletes deployed data.
+
+Do not put real access codes, database credentials, private messages or personal user records in the repository or test logs.
