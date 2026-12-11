@@ -16,7 +16,7 @@
       const d=eventDay(e);
       if(!e.discussion_only&&city!=='all'&&e.city!==city)return false;
       if(area&&normalize(e.area)!==area)return false;
-      if(category!=='all'&&e.category!==category)return false;
+      if(category!=='all'&&(e.discussion_only?'discussion':e.category)!==category)return false;
       if(filters.available&&!hasSpace(e))return false;
       if(when==='today'&&d!==today)return false;
       if(when==='tomorrow'&&d!==addDays(today,1))return false;
