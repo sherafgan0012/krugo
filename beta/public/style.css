@@ -719,3 +719,16 @@ button.primary,button.secondary{min-height:var(--control);padding:9px 13px;font-
 .gamefooter{border-top:1px solid var(--line);padding-top:10px;flex-wrap:wrap}
 #gameguess{display:flex;gap:8px}#gameguess .field{min-width:0;flex:1;letter-spacing:4px;font-size:18px}#gameguess button{flex-shrink:0}
 @media(max-width:680px){.gamechoice{padding:10px}.gameprivate p{font-size:16px}.gamefooter button{min-height:40px}}
+
+/* 2.5.1 — persistent, visible Games entry points */
+.groupinboxheading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.groupinboxheading h2{margin:0}
+.groupinboxheading .gameentry,.gametoplevel{white-space:nowrap;flex-shrink:0;min-height:36px;font-size:12px;padding:8px 10px}
+.convhead .gametoplevel{background:var(--accent);border-color:var(--accent);color:white;gap:5px}
+.convhead .chatmembersbutton{min-width:36px;min-height:36px;padding:6px;flex-shrink:0}
+.convhead .chatmembersbutton .uiicon{width:19px;height:19px}
+.gameactivityentry{display:flex;align-items:center;gap:10px;width:100%;margin:8px 0;padding:12px;text-align:left;background:var(--soft);border:1px solid var(--accent-border);border-radius:11px;color:var(--accent)}
+.gameactivityentry>span:nth-child(2){min-width:0;flex:1}
+.gameactivityentry b,.gameactivityentry small{display:block;overflow-wrap:anywhere}
+.gameactivityentry b{font-size:14px}.gameactivityentry small{font-size:11px;margin-top:3px;color:var(--ink);font-weight:400}
+@media(max-width:680px){.convhead .gametoplevel{padding:7px 8px;min-height:36px}.convhead .chatmembersbutton{min-width:34px}.convhead .convtitle{min-width:0;flex:1}.convhead .convtitle b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.groupinboxheading .gameentry{min-height:38px}}
