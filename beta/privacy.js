@@ -15,6 +15,7 @@ function register(app,pool,auth){
  app.get('/api/account/privacy-status',auth,async(req,res)=>{const q=await pool.query('SELECT username IS NOT NULL AS persistent,recovery_hash IS NOT NULL AS recovery_ready FROM beta_users WHERE id=$1',[req.user.id]);res.json(q.rows[0])});
  app.get('/api/account/export',auth,async(req,res)=>{if(!limit('export:'+req.user.id))return res.status(429).json({error:'Try again later'});const id=req.user.id,c=await pool.connect();try{await c.query('BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY');const queries={
  vk_identity:'SELECT linked_at FROM beta_vk_links WHERE user_id=$1',
+ yandex_identity:'SELECT linked_at FROM beta_yandex_links WHERE user_id=$1',
  pilot_feedback:'SELECT rating,category,comment,updated_at FROM beta_pilot_feedback WHERE user_id=$1',
  game_points:'SELECT event_id,game_key,kind,points,created_at FROM beta_game_points WHERE user_id=$1',
  game_requests:'SELECT event_id,kind,status,created_at FROM beta_game_requests WHERE user_id=$1',
@@ -43,6 +44,8 @@ function register(app,pool,auth){
  await c.query("INSERT INTO beta_event_notices(event_id,user_id,kind,notice_key) SELECT e.id,m.user_id,'cancelled','cancelled' FROM beta_events e JOIN beta_members m ON m.event_id=e.id WHERE e.host=$1 AND e.deleted_at IS NULL AND e.completed_at IS NULL AND m.user_id<>$1 ON CONFLICT DO NOTHING",[id]);
  await c.query('DELETE FROM beta_vk_flows WHERE user_id=$1',[id]);
  await c.query('DELETE FROM beta_vk_links WHERE user_id=$1',[id]);
+ await c.query('DELETE FROM beta_yandex_flows WHERE user_id=$1',[id]);
+ await c.query('DELETE FROM beta_yandex_links WHERE user_id=$1',[id]);
  await c.query('DELETE FROM beta_pilot_feedback WHERE user_id=$1',[id]);
  await c.query('DELETE FROM beta_game_points WHERE user_id=$1 OR event_id IN (SELECT id FROM beta_events WHERE host=$1)',[id]);
  await c.query('DELETE FROM beta_game_requests WHERE user_id=$1 OR event_id IN (SELECT id FROM beta_events WHERE host=$1)',[id]);
