@@ -1,0 +1,33 @@
+name: Publish verified Android pilot
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/publish-android-beta.yml'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Download exact signed build and verify checksum
+        run: |
+          set -euo pipefail
+          gh run download 48905476452 --repo "$GH_REPO" --name KruGo-Android-beta --dir dist
+          cd dist
+          echo 'e80886f82cbd37882ad4224a0d3d3fb991fdd25091ebc643ce8be8051e60bda4  KruGo-beta.apk' | sha256sum -c -
+          sha256sum -c SHA256SUMS
+      - name: Publish private technical beta download
+        run: |
+          set -euo pipefail
+          if gh release view android-v0.1.0-beta --repo "$GH_REPO" >/dev/null 2>&1; then
+            echo 'Release already exists; refusing to replace signed binaries.'
+            exit 0
+          fi
+          gh release create android-v0.1.0-beta dist/KruGo-beta.apk dist/SHA256SUMS --repo "$GH_REPO" --target d43c144e6a9a1bcad9acb2b88c3667037694727e --title 'KruGo Android 0.1.0 Beta' --prerelease --notes 'First Android technical pilot. Android 7.0 or later, current supported browser, and internet required. Temporary beta signing key: future builds signed with another key require uninstalling this build. Only fictional profiles and simulated activities, age 18+. Not a native FCM integration; phone notification delivery still requires device testing.'
