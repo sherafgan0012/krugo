@@ -1,9 +1,9 @@
 'use strict';
 // Only the public app shell is stored. Never cache authenticated API responses,
 // messages, user profiles, uploaded images, or any other private content.
-const CACHE='krugo-public-shell-371';
+const CACHE='krugo-public-shell-372';
 const SHELL='/';
-const ASSETS=['/telegram-ui.js?v=371','/yandex-ui.js?v=371','/chat-ui.js?v=359','/push-ui.js?v=363','/app-icon-192.png?v=5','/krugo-logo.webp?v=5','/app-icon-512.webp?v=5','/theme-init.js?v=334','/style.css?v=366','/discovery.js?v=344','/images.js?v=333','/media-ui.js?v=346','/games-ui.js?v=350','/install-device.js?v=360','/pilot-ui.js?v=369','/app.js?v=369'];
+const ASSETS=['/telegram-ui.js?v=372','/yandex-ui.js?v=372','/chat-ui.js?v=359','/push-ui.js?v=363','/app-icon-192.png?v=5','/krugo-logo.webp?v=5','/app-icon-512.webp?v=5','/theme-init.js?v=334','/style.css?v=366','/discovery.js?v=344','/images.js?v=333','/media-ui.js?v=346','/games-ui.js?v=350','/install-device.js?v=360','/pilot-ui.js?v=369','/app.js?v=372'];
 const publicRequest=url=>new Request(url,{credentials:'omit',cache:'reload',redirect:'error'});
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll([SHELL,...ASSETS].map(publicRequest));await self.skipWaiting()})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('krugo-public-shell-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
@@ -13,7 +13,7 @@ self.addEventListener('fetch',event=>{
  if(req.mode==='navigate'&&u.pathname==='/'){
    const fresh=(async()=>{const response=await fetch(publicRequest(SHELL));if(response.ok&&response.headers.get('content-type')?.includes('text/html')){const cache=await caches.open(CACHE);await cache.put(SHELL,response.clone())}return response})();
    event.waitUntil(fresh.then(()=>{},()=>{}));
-   event.respondWith((async()=>{const cache=await caches.open(CACHE);return (await cache.match(SHELL))||await fresh})());
+   event.respondWith((async()=>{const cache=await caches.open(CACHE);try{const response=await fresh;if(response.ok)return response;return (await cache.match(SHELL))||response}catch(err){const cached=await cache.match(SHELL);if(cached)return cached;throw err}})());
  }else if(ASSETS.includes(u.pathname+u.search)){
    event.respondWith((async()=>{const cache=await caches.open(CACHE);const cached=await cache.match(req);if(cached)return cached;const response=await fetch(publicRequest(u.pathname+u.search));if(response.ok)await cache.put(req,response.clone());return response})());
  }
