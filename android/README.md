@@ -1,5 +1,5 @@
 # KruGo Android beta
-An Android Trusted Web Activity (TWA) backed by the existing HTTPS beta, not a native rewrite. The current accounts, server, design, and web push implementation are reused. Requires Android 6 or later and a current TWA-capable browser (Chrome recommended). Internet required. Do not collect real personal data in this private technical pilot.
+An Android Trusted Web Activity (TWA) backed by the existing HTTPS beta, not a native rewrite. The current accounts, server, design, and web push implementation are reused. Requires Android 7.0 or later and a current TWA-capable browser (Chrome recommended). Internet required. Do not collect real personal data in this private technical pilot.
 
 ## Build
 GitHub Actions builds a non-debuggable release APK, verifies its signature with apksigner, and exports its SHA-256 checksum, public certificate fingerprint, and Digital Asset Links JSON. No private signing keys enter Git or the uploaded artifacts.
