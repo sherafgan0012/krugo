@@ -8,7 +8,9 @@ function table(p){if(!['telegram','yandex'].includes(p))throw Error('Invalid pro
 async function migrate(pool){await pool.query("CREATE TABLE IF NOT EXISTS beta_social_signups(token_hash text PRIMARY KEY,provider text NOT NULL CHECK(provider IN ('telegram','yandex')),subject_hash text NOT NULL,expires timestamptz NOT NULL); CREATE INDEX IF NOT EXISTS beta_social_signup_expiry ON beta_social_signups(expires)")}
 async function prepare(db,p,sub){const links=table(p);await db.query('SELECT pg_advisory_xact_lock(735104)');if(process.env.PILOT_REGISTRATION==='closed')return {result:'full'};const linked=await db.query('SELECT 1 FROM '+links+' WHERE subject_hash=$1',[sub]);if(linked.rowCount)return {result:'failed'};const n=await db.query('SELECT count(*)::int AS n FROM beta_users WHERE account_deleted_at IS NULL AND (username IS NOT NULL OR expires>now())');if(n.rows[0].n>=Math.min(100,Math.max(1,Number(process.env.PILOT_ACCOUNT_CAP)||50)))return {result:'full'};const token=crypto.randomBytes(32).toString('hex');await db.query('DELETE FROM beta_social_signups WHERE expires<=now()');await db.query("INSERT INTO beta_social_signups(token_hash,provider,subject_hash,expires) VALUES($1,$2,$3,now()+interval '10 minutes')",[hash(token),p,sub]);return {result:'signup',token}}
 function issue(res,p,token){res.cookie(cookieName(p),token,cookieOpts(p))}
+async function pending(pool,req,p){const token=pendingToken(req,p);if(!token)return false;const q=await pool.query('SELECT 1 FROM beta_social_signups WHERE token_hash=$1 AND provider=$2 AND expires>now()',[hash(token),p]);return !!q.rowCount}
 function register(app,pool,p,config,limit){const links=table(p);let concurrent=0;
+ app.post('/api/'+p+'-id/signup-cancel',async(req,res)=>{const token=pendingToken(req,p);if(token)await pool.query('DELETE FROM beta_social_signups WHERE token_hash=$1 AND provider=$2',[hash(token),p]);res.clearCookie(cookieName(p),{...cookieOpts(p),maxAge:undefined});res.json({ok:true})});
  app.post('/api/'+p+'-id/signup',async(req,res)=>{
   const token=pendingToken(req,p),name=username(req.body?.username),pass=req.body?.password;
   if(!config()||!token)return res.status(403).json({error:'Verification expired or unavailable. Sign in with the provider again.'});
@@ -40,4 +42,4 @@ function register(app,pool,p,config,limit){const links=table(p);let concurrent=0
   }catch(e){if(db)await db.query('ROLLBACK').catch(()=>{});console.error('Social signup:',e.code||e.name);return res.status(500).json({error:'Registration failed. Try again.'})}finally{db?.release();concurrent--}
  });
 }
-module.exports={migrate,prepare,issue,register,pendingToken,cookieOpts};
+module.exports={migrate,prepare,issue,register,pending,pendingToken,cookieOpts};
