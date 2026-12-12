@@ -69,6 +69,15 @@ jobs:
           print('Public certificate SHA-256:',fp)
           PY
           (cd dist && sha256sum KruGo-beta.apk > SHA256SUMS)
+      - name: Inspect packaged launcher
+        run: |
+          set -euo pipefail
+          AAPT="$ANDROID_HOME/build-tools/36.0.0/aapt"
+          "$AAPT" dump badging dist/KruGo-beta.apk | tee dist/package-info.txt
+          grep -q "versionCode='2'" dist/package-info.txt
+          grep -q "app.krugo.beta.KruGoLauncherActivity" dist/package-info.txt
+          "$AAPT" dump xmltree dist/KruGo-beta.apk AndroidManifest.xml > dist/manifest-info.txt
+          grep -q 'com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity' dist/manifest-info.txt
       - name: Upload signed test APK
         uses: actions/upload-artifact@v4
         with:

@@ -8,3 +8,6 @@ For an initial install-only pilot, CI uses a temporary signing key when no perma
 
 ## Website association
 Publish the generated assetlinks.json at https://krugo-beta-tzyr.onrender.com/.well-known/assetlinks.json after checking the public fingerprint against the signed APK. Until then Chrome shows a Custom Tab with its address bar. Do not bypass Digital Asset Links verification. Once verified, the browser provides full-screen TWA and supported notification delegation. Phone notification permission is still required. Actual notification delivery while the app is closed needs a physical Android test; server sleep can delay notifications. This build is not a native FCM integration.
+
+## 0.1.1 launcher repair
+Includes the browser helper's ManageDataLauncherActivity, a matching gradient launcher icon with adaptive masking, and an HTTPS preflight with retry UI for unavailable/cold-starting servers. A real device launch and notifications still require verification. The exact original crash remains unconfirmed without device logs.
