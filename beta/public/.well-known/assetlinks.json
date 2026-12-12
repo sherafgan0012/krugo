@@ -7,7 +7,8 @@
       "namespace": "android_app",
       "package_name": "app.krugo.beta",
       "sha256_cert_fingerprints": [
-        "21:C5:1C:16:93:5C:91:E5:2C:CF:89:52:A7:8C:90:B9:3D:0F:5B:06:D0:D7:77:AE:50:30:CD:38:A7:6D:AA:A0"
+        "21:C5:1C:16:93:5C:91:E5:2C:CF:89:52:A7:8C:90:B9:3D:0F:5B:06:D0:D7:77:AE:50:30:CD:38:A7:6D:AA:A0",
+        "CD:4D:99:35:9B:6B:08:87:11:EA:A9:20:58:AC:1C:5B:81:DE:A1:44:5F:BB:8B:74:7B:C8:01:8D:6E:03:EC:5F"
       ]
     }
   }
