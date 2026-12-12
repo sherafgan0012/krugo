@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.krugo.beta",
+      "sha256_cert_fingerprints": [
+        "21:C5:1C:16:93:5C:91:E5:2C:CF:89:52:A7:8C:90:B9:3D:0F:5B:06:D0:D7:77:AE:50:30:CD:38:A7:6D:AA:A0"
+      ]
+    }
+  }
+]
