@@ -1,9 +1,9 @@
 'use strict';
 // Only the public app shell is stored. Never cache authenticated API responses,
 // messages, user profiles, uploaded images, or any other private content.
-const CACHE='krugo-public-shell-364';
+const CACHE='krugo-public-shell-365';
 const SHELL='/';
-const ASSETS=['/vk-ui.js?v=364','/chat-ui.js?v=359','/push-ui.js?v=363','/app-icon-192.png?v=4','/theme-init.js?v=334','/style.css?v=364','/discovery.js?v=344','/images.js?v=333','/media-ui.js?v=346','/games-ui.js?v=350','/install-device.js?v=360','/pilot-ui.js?v=360','/app.js?v=364'];
+const ASSETS=['/yandex-ui.js?v=365','/chat-ui.js?v=359','/push-ui.js?v=363','/app-icon-192.png?v=4','/theme-init.js?v=334','/style.css?v=365','/discovery.js?v=344','/images.js?v=333','/media-ui.js?v=346','/games-ui.js?v=350','/install-device.js?v=360','/pilot-ui.js?v=360','/app.js?v=365'];
 const publicRequest=url=>new Request(url,{credentials:'omit',cache:'reload',redirect:'error'});
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll([SHELL,...ASSETS].map(publicRequest));await self.skipWaiting()})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('krugo-public-shell-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
