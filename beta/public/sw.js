@@ -1,9 +1,9 @@
 'use strict';
 // Only the public app shell is stored. Never cache authenticated API responses,
 // messages, user profiles, uploaded images, or any other private content.
-const CACHE='krugo-public-shell-376';
+const CACHE='krugo-public-shell-377';
 const SHELL='/';
-const ASSETS=['/telegram-ui.js?v=372','/yandex-ui.js?v=372','/chat-ui.js?v=359','/push-ui.js?v=363','/app-icon-192.png?v=5','/krugo-logo.webp?v=5','/app-icon-512.webp?v=5','/theme-init.js?v=334','/style.css?v=376','/discovery.js?v=344','/images.js?v=333','/media-ui.js?v=346','/games-ui.js?v=376','/install-device.js?v=360','/pilot-ui.js?v=369','/live-ui.js?v=376','/app.js?v=376'];
+const ASSETS=['/telegram-ui.js?v=372','/yandex-ui.js?v=372','/chat-ui.js?v=359','/push-ui.js?v=363','/app-icon-192.png?v=5','/krugo-logo.webp?v=5','/app-icon-512.webp?v=5','/theme-init.js?v=334','/style.css?v=377','/discovery.js?v=344','/images.js?v=333','/media-ui.js?v=346','/games-ui.js?v=377','/install-device.js?v=360','/pilot-ui.js?v=369','/live-ui.js?v=377','/live-audio-ui.js?v=377','/app.js?v=377'];
 const publicRequest=url=>new Request(url,{credentials:'omit',cache:'reload',redirect:'error'});
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll([SHELL,...ASSETS].map(publicRequest));await self.skipWaiting()})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('krugo-public-shell-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
