@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "KruGo",
-  "short_name": "KruGo",
-  "description": "Закрытая бета — встречи, общение и групповые игры",
+  "name": "KruGo Live",
+  "short_name": "KruGo Live",
+  "description": "Live rooms, games and conversations / Эфиры, игры и общение",
   "start_url": "/?app=1",
   "scope": "/",
   "display": "standalone",
