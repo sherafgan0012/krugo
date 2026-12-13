@@ -38,6 +38,9 @@ function register(app,pool,auth){
  reports_submitted:'SELECT event_id,target_id,reason,created_at FROM beta_reports WHERE reporter=$1',
  profile_reports_submitted:'SELECT target_id,reason,created_at FROM beta_profile_reports WHERE reporter=$1',
  invitations:'SELECT event_id,status,created_at,sender=$1 AS sent_by_me FROM beta_invitations WHERE sender=$1 OR recipient=$1',
+ live_follows:'SELECT host_id,created_at FROM beta_live_follows WHERE follower_id=$1',
+ live_reactions:'SELECT event_id,emoji,created_at FROM beta_live_reactions WHERE user_id=$1',
+ live_seen:'SELECT event_id,seen_at FROM beta_live_seen WHERE user_id=$1',
  blocked:'SELECT target_id FROM beta_blocks WHERE user_id=$1'
  };let data={exported_at:new Date().toISOString(),scope:'Own account data and selected relationship records. No passwords, session secrets, recovery codes, other users’ private messages or restricted moderation records.'};for(const [k,sql] of Object.entries(queries))data[k]=(await c.query(sql,[id])).rows;await c.query('COMMIT');res.json(data)}catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}});
  app.post('/api/account/delete',auth,guarded(async(req,res)=>{if(req.body?.confirm!=='DELETE')return res.status(400).json({error:'Explicit deletion confirmation required'});const pw=await reauthenticate(req,res);if(!pw)return;const id=req.user.id,c=await pool.connect();try{await c.query('BEGIN');const q=await c.query('SELECT id FROM beta_users WHERE id=$1 AND password_hash=$2 AND suspended_at IS NULL AND account_deleted_at IS NULL FOR UPDATE',[id,pw]);if(!q.rowCount){await c.query('ROLLBACK');return res.status(409).json({error:'Account changed; sign in again'})}
@@ -64,6 +67,9 @@ function register(app,pool,auth){
  await c.query('DELETE FROM beta_votes WHERE user_id=$1 OR poll_id IN(SELECT id FROM beta_polls WHERE creator=$1)',[id]);
  await c.query('DELETE FROM beta_polls WHERE creator=$1',[id]);
  await c.query('DELETE FROM beta_connections WHERE low_id=$1 OR high_id=$1',[id]);
+ await c.query('DELETE FROM beta_live_follows WHERE follower_id=$1 OR host_id=$1',[id]);
+ await c.query('DELETE FROM beta_live_reactions WHERE user_id=$1 OR event_id IN (SELECT id FROM beta_events WHERE host=$1)',[id]);
+ await c.query('DELETE FROM beta_live_seen WHERE user_id=$1 OR event_id IN (SELECT id FROM beta_events WHERE host=$1)',[id]);
  await c.query('DELETE FROM beta_blocks WHERE user_id=$1 OR target_id=$1',[id]);
  await c.query('DELETE FROM beta_invitations WHERE sender=$1 OR recipient=$1',[id]);
  await c.query('DELETE FROM beta_join_requests WHERE user_id=$1',[id]);
