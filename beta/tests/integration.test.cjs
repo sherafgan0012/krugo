@@ -51,15 +51,15 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       await A.call('/api/live/create',{...payload,synthetic:false},400);
       const id=(await A.call('/api/live/create',payload,201)).id;
       await A.call('/api/live/create',payload,409);
-      await B.call('/api/live/follow/'+a.id,{follow:true});assert.ok((await B.call('/api/live/following')).some(x=>x.id===a.id));
+      await B.call('/api/live/follow/'+a.id,{follow:true});assert.equal((await B.call('/api/live/wallet')).balance,0);assert.equal((await B.call('/api/live/wallet/claim',{})).balance,5);assert.equal((await B.call('/api/live/wallet/claim',{})).balance,5);await B.call('/api/live/'+id+'/gift',{kind:'heart'},403);assert.ok((await B.call('/api/live/following')).some(x=>x.id===a.id));
       await C.call('/api/live/'+id+'/react',{emoji:'🔥',selected:true},403);
       const e=(await B.call('/api/events')).find(x=>x.id===id);assert.equal(e.live_active,true);assert.equal(e.count,1);assert.equal(e.live_topic,'games');
-      await B.call(route(id,'join'),{});await B.call(route(id,'messages'),{message:'Fictional live chat'},201);
+      await B.call(route(id,'join'),{});await B.call(route(id,'messages'),{message:'Fictional live chat'},201);await A.call('/api/live/'+id+'/gift',{kind:'heart'},403);assert.equal((await B.call('/api/live/'+id+'/gift',{kind:'heart'})).balance,4);assert.equal((await B.call('/api/live/'+id+'/gift',{kind:'heart'})).balance,4);await B.call('/api/live/'+id+'/gift',{kind:'trophy'},409);assert.equal((await A.call(route(id,'plan'))).live_gifts.find(x=>x.kind==='heart').count,1);
       assert.equal((await A.call('/api/events')).find(x=>x.id===id).count,2);
       assert.equal((await B.call('/api/live/'+id+'/react',{emoji:'🔥',selected:true})).reactions.find(x=>x.emoji==='🔥').count,1);
       assert.equal((await B.call('/api/live/'+id+'/react',{emoji:'🔥',selected:true})).reactions.find(x=>x.emoji==='🔥').count,1);
       assert.equal((await A.call(route(id,'plan'))).live_reactions.find(x=>x.emoji==='🔥').count,1);
-      await B.call('/api/live/'+id+'/end',{},403);await A.call('/api/live/'+id+'/end',{});
+      await B.call('/api/live/'+id+'/end',{},403);const destination=(await C.call('/api/live/create',payload,201)).id;await B.call('/api/live/'+id+'/raid',{target:destination},403);await A.call('/api/live/'+id+'/raid',{target:destination});assert.equal((await B.call(route(id,'plan'))).live_raid.id,destination);assert.equal((await B.call('/api/events')).find(x=>x.id===destination).joined,false);await C.call(route(destination,'delete'),{});
       assert.equal((await A.call('/api/events')).find(x=>x.id===id).live_active,false);
       assert.ok(!(await C.call('/api/events')).some(x=>x.id===id));await C.call(route(id,'join'),{},409);
       assert.ok((await B.call(route(id,'messages'))).some(m=>m.body==='Fictional live chat'));
