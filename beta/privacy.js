@@ -22,7 +22,7 @@ function register(app,pool,auth){
  game_requests:'SELECT event_id,kind,status,created_at FROM beta_game_requests WHERE user_id=$1',
  games:"SELECT event_id,state->>'kind' AS kind,state->>'phase' AS phase,state->>'created' AS created,state->>'started' AS started FROM beta_games WHERE (state->'players') ? $1",
  profile:'SELECT id,alias,username,display_name,profile_city,bio,avatar,interests,profile_language,encode(photo_jpeg ,\'base64\') AS photo_jpeg_base64 FROM beta_users WHERE id=$1',
- hosted:'SELECT id,title,city,category,capacity,meeting_at,location,area,language,description,join_mode,completed_at,deleted_at,encode(cover_jpeg ,\'base64\') AS cover_jpeg_base64 FROM beta_events WHERE host=$1',
+ hosted:'SELECT id,title,city,category,capacity,meeting_at,location,area,language,description,join_mode,completed_at,deleted_at,live_topic,live_ends_at,live_ended_at,encode(cover_jpeg ,\'base64\') AS cover_jpeg_base64 FROM beta_events WHERE host=$1',
  memberships:'SELECT event_id,joined_at FROM beta_members WHERE user_id=$1',
  activity_history:'SELECT event_id FROM beta_join_history WHERE user_id=$1',
  join_requests:'SELECT event_id,status,updated_at FROM beta_join_requests WHERE user_id=$1',

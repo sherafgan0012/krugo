@@ -27,7 +27,7 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
     const route=(id,s)=>'/api/events/'+id+'/'+s;
     await t.test('authentication and persistent sign-in',async()=>{
       await A.call('/api/me',undefined,401);
-      assert.deepEqual(await A.call('/api/vk-id/status'),{enabled:false});await A.call('/api/vk-id/start',{},503);assert.deepEqual(await A.call('/api/yandex-id/status'),{enabled:false});await A.call('/api/yandex-id/start',{},503);assert.deepEqual(await A.call('/api/telegram-id/status'),{enabled:false});await A.call('/api/telegram-id/start',{},503);
+      assert.deepEqual(await A.call('/api/vk-id/status'),{enabled:false});await A.call('/api/vk-id/start',{},503);assert.deepEqual(await A.call('/api/yandex-id/status'),{enabled:false,pending:false});await A.call('/api/yandex-id/start',{},503);assert.deepEqual(await A.call('/api/telegram-id/status'),{enabled:false,pending:false});await A.call('/api/telegram-id/start',{},503);
       await A.call('/api/account/register',{username:'tester_invalid',password:pass,adult:true},403);await C.call('/api/session',{adult:false,synthetic:true},403);a=await register(A,'tester_alpha');assert.ok(!(await A.call('/api/events')).some(e=>e.id.startsWith('sample-')));b=await register(B,'tester_beta');c=await C.call('/api/session',{adult:true,synthetic:true});
       const upgraded=await C.call('/api/account/upgrade',{username:'tester_gamma',password:pass});assert.equal(upgraded.id,c.id);
       await C.call('/api/logout',{});const logged=await C.call('/api/account/login',{username:'tester_gamma',password:pass});assert.equal(logged.id,c.id);
@@ -44,6 +44,21 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       await A.call('/api/push/unsubscribe',{endpoint:subscription.endpoint});
       assert.deepEqual(await A.call('/api/push/status',{endpoint:subscription.endpoint}),{registered:false,active:false});
 
+    });
+    await t.test('KruGo Live room lifecycle and access control',async()=>{
+      const payload={title:'Fictional live game',topic:'games',duration:30,capacity:6,language:'ru',synthetic:true};
+      const guest=client();await guest.call('/api/live/create',payload,401);
+      await A.call('/api/live/create',{...payload,synthetic:false},400);
+      const id=(await A.call('/api/live/create',payload,201)).id;
+      await A.call('/api/live/create',payload,409);
+      const e=(await B.call('/api/events')).find(x=>x.id===id);assert.equal(e.live_active,true);assert.equal(e.count,1);assert.equal(e.live_topic,'games');
+      await B.call(route(id,'join'),{});await B.call(route(id,'messages'),{message:'Fictional live chat'},201);
+      assert.equal((await A.call('/api/events')).find(x=>x.id===id).count,2);
+      await B.call('/api/live/'+id+'/end',{},403);await A.call('/api/live/'+id+'/end',{});
+      assert.equal((await A.call('/api/events')).find(x=>x.id===id).live_active,false);
+      assert.ok(!(await C.call('/api/events')).some(x=>x.id===id));await C.call(route(id,'join'),{},409);
+      assert.ok((await B.call(route(id,'messages'))).some(m=>m.body==='Fictional live chat'));
+      await A.call(route(id,'delete'),{});
     });
     await t.test('six independent bot users: concurrent joining, capacity, chat and membership',async()=>{
       const D=client(),E=client(),F=client();
