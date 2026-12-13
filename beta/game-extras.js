@@ -1,6 +1,6 @@
 'use strict';
 const crypto=require('node:crypto');
-const kinds=['impostor','mission','codebreaker','trivia'];
+const kinds=['impostor','mission','codebreaker','trivia','chess'];
 const key=s=>s.id||String(s.created);
 const valid=x=>typeof x==='string'&&/^[a-zA-Z0-9-]{1,70}$/.test(x);
 function score(s,id){
@@ -9,13 +9,14 @@ function score(s,id){
  if(s.kind==='mission')return Object.hasOwn(s.confirmed,id)?10:0;
  if(s.kind==='codebreaker')return 5*s.solved;
  if(s.kind==='trivia')return s.scores[id]||0;
+ if(s.kind==='chess'){const c=s.chess;if(!c?.result)return 0;return c.result.winner===null?5:(c.result.winner==='w'?c.white:c.black)===id?10:0}
  return 0;
 }
 async function migrate(pool){await pool.query(
- "CREATE TABLE IF NOT EXISTS beta_game_requests(id text PRIMARY KEY,event_id text NOT NULL REFERENCES beta_events(id),user_id text NOT NULL REFERENCES beta_users(id),kind text NOT NULL CHECK(kind IN ('impostor','mission','codebreaker','trivia')),status text NOT NULL DEFAULT 'pending',created_at timestamptz NOT NULL DEFAULT now(),UNIQUE(event_id,user_id,kind));"+
+ "CREATE TABLE IF NOT EXISTS beta_game_requests(id text PRIMARY KEY,event_id text NOT NULL REFERENCES beta_events(id),user_id text NOT NULL REFERENCES beta_users(id),kind text NOT NULL CHECK(kind IN ('impostor','mission','codebreaker','trivia','chess')),status text NOT NULL DEFAULT 'pending',created_at timestamptz NOT NULL DEFAULT now(),UNIQUE(event_id,user_id,kind));"+
  "CREATE TABLE IF NOT EXISTS beta_game_notices(id bigserial PRIMARY KEY,event_id text NOT NULL REFERENCES beta_events(id),user_id text NOT NULL REFERENCES beta_users(id),actor_id text NOT NULL REFERENCES beta_users(id),kind text NOT NULL CHECK(kind IN ('game_invite','game_started','game_finished')),game_kind text NOT NULL,game_key text NOT NULL,created_at timestamptz NOT NULL DEFAULT now(),read_at timestamptz,UNIQUE(event_id,user_id,kind,game_key));"+
  "CREATE TABLE IF NOT EXISTS beta_game_points(event_id text NOT NULL REFERENCES beta_events(id),game_key text NOT NULL,user_id text NOT NULL REFERENCES beta_users(id),kind text NOT NULL,points int NOT NULL CHECK(points BETWEEN 0 AND 15),created_at timestamptz NOT NULL DEFAULT now(),PRIMARY KEY(event_id,game_key,user_id));"+
- "ALTER TABLE beta_game_requests DROP CONSTRAINT IF EXISTS beta_game_requests_kind_check; ALTER TABLE beta_game_requests ADD CONSTRAINT beta_game_requests_kind_check CHECK(kind IN ('impostor','mission','codebreaker','trivia')); CREATE INDEX IF NOT EXISTS beta_game_notices_user_idx ON beta_game_notices(user_id,read_at,created_at); CREATE INDEX IF NOT EXISTS beta_game_requests_event_idx ON beta_game_requests(event_id,status);"
+ "ALTER TABLE beta_game_requests DROP CONSTRAINT IF EXISTS beta_game_requests_kind_check; ALTER TABLE beta_game_requests ADD CONSTRAINT beta_game_requests_kind_check CHECK(kind IN ('impostor','mission','codebreaker','trivia','chess')); CREATE INDEX IF NOT EXISTS beta_game_notices_user_idx ON beta_game_notices(user_id,read_at,created_at); CREATE INDEX IF NOT EXISTS beta_game_requests_event_idx ON beta_game_requests(event_id,status);"
 )}
 const noBlock=(a,b)=>"NOT EXISTS(SELECT 1 FROM beta_blocks b WHERE (b.user_id="+a+" AND b.target_id="+b+") OR (b.user_id="+b+" AND b.target_id="+a+"))";
 async function request(c,id,uid,host,kind){
