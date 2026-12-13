@@ -1,6 +1,6 @@
 'use strict';
-const crypto=require('node:crypto'),extras=require('./game-extras');
-const types=['impostor','mission','codebreaker'];
+const crypto=require('node:crypto'),extras=require('./game-extras'),trivia=require('./trivia');
+const types=['impostor','mission','codebreaker','trivia'];
 const words=[['Coffee','Кофе'],['Airport','Аэропорт'],['Museum','Музей'],['Penguin','Пингвин'],['Library','Библиотека'],['Pizza','Пицца'],['Camping','Кемпинг'],['Train','Поезд'],['Rainbow','Радуга'],['Cinema','Кинотеатр'],['Guitar','Гитара'],['Island','Остров'],['Snowman','Снеговик'],['Chocolate','Шоколад'],['Bicycle','Велосипед'],['Garden','Сад']];
 const missions=[['Ask the group to invent a name for a fictional café. Get one suggestion.','Попросите группу придумать название вымышленного кафе. Получите один вариант.'],['Start a friendly debate: mountains or sea? Get two replies.','Предложите дружеский спор: горы или море? Получите два ответа.'],['Ask someone to recommend a fictional superpower.','Попросите кого-нибудь предложить вымышленную суперспособность.'],['Get the group to choose a mascot for a fictional team.','Предложите группе выбрать талисман вымышленной команды.'],['Ask for a three-word story about a cat. Get a reply.','Попросите написать историю о коте из трёх слов. Получите ответ.'],['Invite someone to name an imaginary planet.','Предложите назвать воображаемую планету.'],['Get two ideas for an imaginary picnic menu.','Получите две идеи для меню воображаемого пикника.'],['Ask the group to describe their ideal fictional treehouse.','Попросите описать идеальный вымышленный домик на дереве.'],['Ask for a funny name for an imaginary robot.','Попросите придумать смешное имя воображаемому роботу.'],['Ask someone to invent a friendly team cheer.','Попросите придумать дружеский девиз команды.']];
 // Generated numeric locks: unique by construction; clues are distributed, not answer keys.
@@ -10,11 +10,11 @@ function puzzle(){
  return {answer:''+a+b+c,clues};
 }
 function shuffled(a){a=[...a];for(let i=a.length-1;i>0;i--){let j=crypto.randomInt(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
-const minPlayers=kind=>kind==='impostor'?4:3;
+const minPlayers=kind=>kind==='impostor'?4:kind==='trivia'?2:3;
 const active=s=>!['finished','cancelled'].includes(s.phase);
 const expiry=s=>Date.now()-(s.phase==='lobby'?s.created:(s.started||s.created))>(s.phase==='lobby'?10*60000:24*3600000);
 function fresh(kind,uid,mode='open',invited=[]){return {id:crypto.randomUUID(),kind,creator:uid,created:Date.now(),phase:'lobby',players:[uid],mode,invited,declined:[]}}
-function start(s){s.started=Date.now();s.phase='playing';if(s.kind==='impostor'){s.impostor=s.players[crypto.randomInt(s.players.length)];s.word=words[crypto.randomInt(words.length)];s.ready=[];s.votes={}}else if(s.kind==='mission'){s.missions=Object.fromEntries(s.players.map((id,i)=>[id,i]));s.missionOrder=shuffled(missions.map((_,i)=>i));s.claims=[];s.confirmed={}}else{s.puzzles=Array.from({length:3},puzzle);s.round=0;s.attempts=0;s.solved=0}}
+function start(s){s.started=Date.now();s.phase='playing';if(s.kind==='impostor'){s.impostor=s.players[crypto.randomInt(s.players.length)];s.word=words[crypto.randomInt(words.length)];s.ready=[];s.votes={}}else if(s.kind==='mission'){s.missions=Object.fromEntries(s.players.map((id,i)=>[id,i]));s.missionOrder=shuffled(missions.map((_,i)=>i));s.claims=[];s.confirmed={}}else if(s.kind==='trivia'){trivia.start(s,shuffled)}else{s.puzzles=Array.from({length:3},puzzle);s.round=0;s.attempts=0;s.solved=0}}
 function fail(msg){throw Object.assign(Error(msg),{status:409})}
 function act(s,uid,host,b,eligible){
  const action=b.action,playing=s.players.includes(uid),owner=host||s.creator===uid;
@@ -32,6 +32,7 @@ function act(s,uid,host,b,eligible){
  }else if(s.kind==='mission'){
   if(action==='claim'&&s.phase==='playing'&&!s.claims.includes(uid)){s.claims.push(uid);return}
   if(action==='confirm'&&s.phase==='playing'&&b.target!==uid&&s.claims.includes(b.target)&&!Object.hasOwn(s.confirmed,b.target)){s.confirmed[b.target]=uid;if(Object.keys(s.confirmed).length===s.players.length)s.phase='finished';return}
+ }else if(s.kind==='trivia'&&action==='answer'){if(!trivia.answer(s,uid,b))fail('Answer unavailable');return
  }else if(s.kind==='codebreaker'&&action==='guess'&&s.phase==='playing'&&typeof b.answer==='string'&&/^[1-9]{3}$/.test(b.answer)){
   s.attempts++;let correct=b.answer===s.puzzles[s.round].answer;if(correct)s.solved++;
   if(correct||s.attempts===3){s.round++;s.attempts=0;if(s.round===s.puzzles.length)s.phase='finished'}
@@ -46,6 +47,7 @@ function view(s,uid,host,names){
  if(!playing)return out;
  if(s.kind==='impostor'){out.ready=s.ready.length;out.voted=Object.hasOwn(s.votes,uid);out.voteCount=Object.keys(s.votes).length;if(phase==='finished'){out.impostor=s.impostor;out.word=s.word;out.winner=s.winner}else{out.role=s.impostor===uid?'impostor':'player';out.word=s.impostor===uid?null:s.word;out.isReady=s.ready.includes(uid)}}
  if(s.kind==='mission'){out.mission=missions[s.missionOrder[s.missions[uid]]];out.claimed=s.claims.includes(uid);out.confirmed=Object.hasOwn(s.confirmed,uid);out.claims=s.claims.map(id=>({id,mission:missions[s.missionOrder[s.missions[id]]],confirmed:Object.hasOwn(s.confirmed,id)}));out.score=Object.keys(s.confirmed).length}
+ if(s.kind==='trivia')Object.assign(out,trivia.view(s,uid));
  if(s.kind==='codebreaker'){out.round=Math.min(s.round+1,3);out.total=3;out.solved=s.solved;out.attempts=s.attempts;if(phase==='playing'){let i=s.players.indexOf(uid);out.clue=s.puzzles[s.round].clues[i%3]}}
  return out;
 }
