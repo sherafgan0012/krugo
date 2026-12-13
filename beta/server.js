@@ -179,6 +179,7 @@ require('./telegram-id').register(app,pool,auth);
 require('./live').register(app,pool,auth);
 require('./live-community').register(app,pool,auth);
 require('./live-rewards').register(app,pool,auth);
+require('./live-creator').register(app,pool,auth);
 require('./live-audio').register(app,pool,auth);
 app.get('/api/live/leaderboard',auth,async(req,res)=>{const q=await pool.query("SELECT u.id,COALESCE(NULLIF(u.display_name,''),u.alias) AS alias,sum(p.points)::int AS points,count(*)::int AS games FROM beta_game_points p JOIN beta_events e ON e.id=p.event_id JOIN beta_users u ON u.id=p.user_id WHERE e.live_topic IS NOT NULL AND e.deleted_at IS NULL AND p.created_at>now()-interval '7 days' AND u.suspended_at IS NULL AND u.account_deleted_at IS NULL AND u.username IS NOT NULL AND EXISTS(SELECT 1 FROM beta_members m WHERE m.event_id=e.id AND m.user_id=$1) AND NOT EXISTS(SELECT 1 FROM beta_blocks b WHERE (b.user_id=$1 AND b.target_id=u.id) OR (b.target_id=$1 AND b.user_id=u.id)) GROUP BY u.id ORDER BY points DESC,games DESC,u.id LIMIT 30",[req.user.id]);res.json(q.rows)});
 require('./privacy').register(app,pool,auth);
