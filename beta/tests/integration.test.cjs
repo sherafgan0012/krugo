@@ -49,7 +49,7 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       const payload={title:'Fictional live game',topic:'games',duration:30,capacity:6,language:'ru',synthetic:true};
       const guest=client();await guest.call('/api/live/create',payload,401);
       await A.call('/api/live/create',{...payload,synthetic:false},400);
-      const id=(await A.call('/api/live/create',payload,201)).id;
+      await A.call('/api/live/create',{...payload,cover:'invalid'},400);const cover='data:image/jpeg;base64,'+(await require('sharp')({create:{width:600,height:800,channels:3,background:'#bf6c35'}}).jpeg().toBuffer()).toString('base64');const id=(await A.call('/api/live/create',{...payload,cover},201)).id;assert.equal((await B.call('/api/events')).find(x=>x.id===id).has_cover,true);await B.call('/api/media/cover/'+id,{image:cover,synthetic:true},403);
       await A.call('/api/live/create',payload,409);
       await B.call('/api/live/follow/'+a.id,{follow:true});assert.equal((await B.call('/api/live/wallet')).balance,0);assert.equal((await B.call('/api/live/wallet/claim',{})).balance,5);assert.equal((await B.call('/api/live/wallet/claim',{})).balance,5);await B.call('/api/live/'+id+'/gift',{kind:'heart'},403);assert.ok((await B.call('/api/live/following')).some(x=>x.id===a.id));
       await C.call('/api/live/'+id+'/react',{emoji:'🔥',selected:true},403);

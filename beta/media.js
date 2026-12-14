@@ -2,7 +2,7 @@
 // Private beta: synthetic/non-identifying images only. No original files are stored.
 const sharp=require('sharp');
 const MAX_BYTES=150*1024;
-const sizes={cover:[1200,400],avatar:[256,256]};
+const sizes={cover:[1200,400],liveCover:[600,800],avatar:[256,256]};
 let decoding=0;
 const validId=x=>typeof x==='string'&&/^[a-zA-Z0-9-]{1,70}$/.test(x);
 async function normalize(value,kind){
@@ -33,7 +33,7 @@ function register(app,pool,auth){
   if(kind==='cover'&&!validId(id))return res.status(400).json({error:'Invalid activity'});
   if(!Object.hasOwn(b,'image')||(b.image!==null&&b.synthetic!==true))return res.status(400).json({error:'Confirm synthetic or non-identifying test image only'});
   if(!allow(uid)||processing>=2)return res.status(429).json({error:'Try again in a minute'});
-  let bytes;processing++;try{bytes=await normalize(b.image,kind)}catch{return res.status(400).json({error:'Invalid or oversized test image'})}finally{processing--}
+  let bytes;processing++;try{let format=kind;if(kind==='cover'){const q=await pool.query('SELECT live_topic FROM beta_events WHERE id=$1 AND host=$2 AND deleted_at IS NULL',[id,uid]);if(!q.rowCount)return res.status(403).json({error:'Only the host can edit the activity cover'});if(q.rows[0].live_topic)format='liveCover'}bytes=await normalize(b.image,format)}catch{return res.status(400).json({error:'Invalid or oversized test image'})}finally{processing--}
   if(kind==='avatar'){const q=await pool.query('UPDATE beta_users SET photo_jpeg=$1 WHERE id=$2 AND suspended_at IS NULL AND account_deleted_at IS NULL RETURNING id',[bytes,uid]);if(!q.rowCount)return res.status(403).json({error:'Account unavailable'});}
   else{const q=await pool.query('UPDATE beta_events SET cover_jpeg=$1 WHERE id=$2 AND host=$3 AND deleted_at IS NULL AND (completed_at IS NULL OR $1::bytea IS NULL) RETURNING id',[bytes,id,uid]);if(!q.rowCount)return res.status(403).json({error:'Only the host can edit the activity cover'});}
   res.json({ok:true});

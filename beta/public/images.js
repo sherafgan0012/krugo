@@ -7,7 +7,7 @@
   return {x:(W-w*k)*x,y:(H-h*k)*y,w:w*k,h:h*k};
  }
  function draw(canvas,img,kind,fit,x,y){
-  canvas.width=kind==='cover'?1200:256;canvas.height=kind==='cover'?400:256;
+  canvas.width=kind==='liveCover'?600:kind==='cover'?1200:256;canvas.height=kind==='liveCover'?800:kind==='cover'?400:256;
   const W=canvas.width,H=canvas.height,w=img.naturalWidth||img.width,h=img.naturalHeight||img.height,ctx=canvas.getContext('2d',{alpha:false});
   ctx.fillStyle='#efe4d9';ctx.fillRect(0,0,W,H);
   if(fit==='contain'){
