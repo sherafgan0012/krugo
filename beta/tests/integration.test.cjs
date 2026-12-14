@@ -32,6 +32,8 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       const upgraded=await C.call('/api/account/upgrade',{username:'tester_gamma',password:pass});assert.equal(upgraded.id,c.id);
       await C.call('/api/logout',{});const logged=await C.call('/api/account/login',{username:'tester_gamma',password:pass});assert.equal(logged.id,c.id);
       await A.call('/api/admin/overview',undefined,401);
+      await A.call('/api/clubs/chess/polls',{question:'Next game?',choices:['Chess','Quiz'],hours:24},403);await A.call('/api/clubs/chess/membership',{joined:true});await B.call('/api/clubs/chess/membership',{joined:true});const cp=await A.call('/api/clubs/chess/polls',{question:'Next game?',choices:['Chess','Quiz'],hours:24},201);await B.call('/api/clubs/chess/vote',{id:cp.id,choice:0});await B.call('/api/clubs/chess/vote',{id:cp.id,choice:1});const results=(await A.call('/api/clubs/chess')).polls.find(p=>p.id===cp.id);assert.equal(results.counts['1'],1);assert.equal(results.counts['0'],undefined);await C.call('/api/clubs/chess/vote',{id:cp.id,choice:0},403);await B.call('/api/clubs/chess/poll-manage',{id:cp.id,action:'close'},404);await A.call('/api/clubs/chess/poll-manage',{id:cp.id,action:'close'});await B.call('/api/clubs/chess/vote',{id:cp.id,choice:0},409);
+
       // Synthetic endpoint: the test server disables the delivery worker, so no external push is sent.
       const k=require('node:crypto').createECDH('prime256v1');k.generateKeys();
       const subscription={endpoint:'https://fcm.googleapis.com/fcm/send/fictional-test-'+randomBytes(8).toString('hex'),keys:{p256dh:k.getPublicKey().toString('base64url'),auth:randomBytes(16).toString('base64url')}};

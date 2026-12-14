@@ -39,6 +39,8 @@ function register(app,pool,auth){
  profile_reports_submitted:'SELECT target_id,reason,created_at FROM beta_profile_reports WHERE reporter=$1',
  invitations:'SELECT event_id,status,created_at,sender=$1 AS sent_by_me FROM beta_invitations WHERE sender=$1 OR recipient=$1',
  creator_invitation:'SELECT created_at FROM beta_creator_invites WHERE host_id=$1',
+ club_polls:'SELECT id,club_id,question,choices,created_at,closes_at FROM beta_club_polls WHERE creator=$1',
+ club_votes:'SELECT poll_id,choice FROM beta_club_votes WHERE user_id=$1',
  club_memberships:'SELECT club_id,joined_at FROM beta_club_members WHERE user_id=$1',
  club_posts:'SELECT id,club_id,body,created_at FROM beta_club_posts WHERE user_id=$1',
  referral_link:'SELECT created_at FROM beta_referral_links WHERE user_id=$1',
@@ -79,6 +81,8 @@ function register(app,pool,auth){
  await c.query('DELETE FROM beta_polls WHERE creator=$1',[id]);
  await c.query('DELETE FROM beta_connections WHERE low_id=$1 OR high_id=$1',[id]);
  await c.query('DELETE FROM beta_creator_invites WHERE host_id=$1',[id]);
+ await c.query('DELETE FROM beta_club_votes WHERE user_id=$1',[id]);
+ await c.query('DELETE FROM beta_club_polls WHERE creator=$1',[id]);
  await c.query('DELETE FROM beta_club_posts WHERE user_id=$1',[id]);
  await c.query('DELETE FROM beta_club_members WHERE user_id=$1',[id]);
  await c.query('DELETE FROM beta_referral_links WHERE user_id=$1',[id]);
