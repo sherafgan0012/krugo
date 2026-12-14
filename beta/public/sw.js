@@ -1,9 +1,9 @@
 'use strict';
 // Only the public app shell is stored. Never cache authenticated API responses,
 // messages, user profiles, uploaded images, or any other private content.
-const CACHE='krugo-public-shell-386';
+const CACHE='krugo-public-shell-387';
 const SHELL='/';
-const ASSETS=['/telegram-ui.js?v=372','/yandex-ui.js?v=372','/chat-ui.js?v=359','/push-ui.js?v=363','/app-icon-192.png?v=5','/krugo-logo.webp?v=5','/app-icon-512.webp?v=5','/theme-init.js?v=386','/style.css?v=386','/discovery.js?v=344','/images.js?v=333','/media-ui.js?v=346','/games-ui.js?v=386','/game-art-chess.svg?v=386','/game-art-trivia.svg?v=386','/game-art-impostor.svg?v=386','/game-art-mission.svg?v=386','/game-art-codebreaker.svg?v=386','/install-device.js?v=360','/pilot-ui.js?v=369','/live-ui.js?v=386','/live-art-all.svg?v=386','/live-art-following.svg?v=386','/live-art-social.svg?v=386','/live-art-games.svg?v=386','/live-art-quiz.svg?v=386','/live-art-language.svg?v=386','/live-audio-ui.js?v=386','/app.js?v=386'];
+const ASSETS=['/telegram-ui.js?v=372','/yandex-ui.js?v=372','/chat-ui.js?v=359','/push-ui.js?v=363','/app-icon-192.png?v=5','/krugo-logo.webp?v=5','/app-icon-512.webp?v=5','/theme-init.js?v=387','/style.css?v=387','/discovery.js?v=344','/images.js?v=333','/media-ui.js?v=346','/games-ui.js?v=387','/game-art-chess.svg?v=387','/game-art-trivia.svg?v=387','/game-art-impostor.svg?v=387','/game-art-mission.svg?v=387','/game-art-codebreaker.svg?v=387','/install-device.js?v=360','/pilot-ui.js?v=369','/live-ui.js?v=387','/live-art-all.svg?v=387','/live-art-following.svg?v=387','/live-art-social.svg?v=387','/live-art-games.svg?v=387','/live-art-quiz.svg?v=387','/live-art-language.svg?v=387','/live-audio-ui.js?v=387','/app.js?v=387'];
 const publicRequest=url=>new Request(url,{credentials:'omit',cache:'reload',redirect:'error'});
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll([SHELL,...ASSETS].map(publicRequest));await self.skipWaiting()})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('krugo-public-shell-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));
