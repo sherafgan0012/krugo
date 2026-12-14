@@ -189,7 +189,7 @@ require('./game-extras').register(app,pool,auth,member);
 require('./pilot').register(app,pool,auth);
 chatActions.register(app,pool,auth,member,targetCheck,connected);
 const phonePush=require('./push');
-phonePush.register(app,pool,auth,req=>hash(cookie(req)),[socialNoticeSQL,joinNoticeSQL,activityNoticeSQL,require('./game-extras').gameNoticeSQL]);
+phonePush.register(app,pool,auth,req=>hash(cookie(req)),[socialNoticeSQL,joinNoticeSQL,activityNoticeSQL,require('./game-extras').gameNoticeSQL,require('./live').reminderNoticeSQL]);
 require('./admin').register(app,pool);
 // Compress only public JS/CSS assets. Never cache or compress private API responses.
 const publicDir=path.join(__dirname,'public'),fs=require('node:fs/promises'),zlib=require('node:zlib'),{promisify}=require('node:util');

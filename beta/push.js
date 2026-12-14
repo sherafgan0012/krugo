@@ -1,6 +1,7 @@
 'use strict';
 const webpush=require('web-push'),crypto=require('node:crypto'),{isIP}=require('node:net');
 const labels={
+ live_reminder:['A saved KruGo broadcast is starting soon','Скоро начнётся эфир, на который вы подписались'],
  request:['New connection request','Новая заявка в друзья'],message:['New private message','Новое личное сообщение'],join_request:['New group joining request','Новая заявка в группу'],join_accepted:['Your group request was accepted','Ваша заявка принята'],join_declined:['Your group request was declined','Ваша заявка отклонена'],activity_invite:['New group invitation','Новое приглашение в группу'],group_message:['New group message','Новое сообщение в группе'],plan_change:['Group plans have changed','Планы группы изменились'],reminder_today:['You have a meetup today','Сегодня у вас встреча'],reminder_tomorrow:['You have a meetup tomorrow','Завтра у вас встреча'],activity_cancelled:['A group activity was cancelled','Встреча отменена'],game_invite:['New game invitation','Новое приглашение в игру'],game_started:['Your game has started','Ваша игра началась'],game_finished:['Game results are ready','Результаты игры готовы'],game_request:['New game request','Новая заявка на игру']
 };
 const validId=x=>typeof x==='string'&&/^[a-zA-Z0-9-]{1,70}$/.test(x);
