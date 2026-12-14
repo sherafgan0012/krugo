@@ -39,6 +39,9 @@ function register(app,pool,auth){
  profile_reports_submitted:'SELECT target_id,reason,created_at FROM beta_profile_reports WHERE reporter=$1',
  invitations:'SELECT event_id,status,created_at,sender=$1 AS sent_by_me FROM beta_invitations WHERE sender=$1 OR recipient=$1',
  creator_invitation:'SELECT created_at FROM beta_creator_invites WHERE host_id=$1',
+ referral_link:'SELECT created_at FROM beta_referral_links WHERE user_id=$1',
+ referral_attribution:'SELECT inviter_id,created_at FROM beta_referrals WHERE invitee_id=$1',
+ referral_total:'SELECT count(*)::int AS accepted FROM beta_referrals WHERE inviter_id=$1',
  live_reminders:'SELECT schedule_id,created_at,seen_at FROM beta_live_reminders WHERE user_id=$1',
  live_schedule:"SELECT id,title,topic,duration,capacity,language,starts_at,created_at,encode(cover_jpeg,'base64') AS cover_jpeg_base64 FROM beta_live_schedule WHERE host=$1",
  live_wallet:'SELECT balance,claimed_day,streak_enabled,streak_days,streak_best FROM beta_live_wallet WHERE user_id=$1',
@@ -74,6 +77,8 @@ function register(app,pool,auth){
  await c.query('DELETE FROM beta_polls WHERE creator=$1',[id]);
  await c.query('DELETE FROM beta_connections WHERE low_id=$1 OR high_id=$1',[id]);
  await c.query('DELETE FROM beta_creator_invites WHERE host_id=$1',[id]);
+ await c.query('DELETE FROM beta_referral_links WHERE user_id=$1',[id]);
+ await c.query('DELETE FROM beta_referrals WHERE invitee_id=$1 OR inviter_id=$1',[id]);
  await c.query('DELETE FROM beta_live_reminders WHERE user_id=$1',[id]);
  await c.query('DELETE FROM beta_live_schedule WHERE host=$1',[id]);
  await c.query('DELETE FROM beta_live_wallet WHERE user_id=$1',[id]);
