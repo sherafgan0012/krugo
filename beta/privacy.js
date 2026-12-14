@@ -18,6 +18,8 @@ function register(app,pool,auth){
  yandex_identity:'SELECT linked_at FROM beta_yandex_links WHERE user_id=$1',
  telegram_identity:'SELECT linked_at FROM beta_telegram_links WHERE user_id=$1',
  pilot_feedback:'SELECT rating,category,comment,updated_at FROM beta_pilot_feedback WHERE user_id=$1',
+ kru_rating:'SELECT rating,games,wins,draws,losses,updated_at FROM beta_kru_rating WHERE user_id=$1',
+ kru_rating_results:'SELECT game_key,before_rating,after_rating,outcome,created_at FROM beta_kru_rating_results WHERE user_id=$1',
  game_points:'SELECT event_id,game_key,kind,points,created_at FROM beta_game_points WHERE user_id=$1',
  game_requests:'SELECT event_id,kind,status,created_at FROM beta_game_requests WHERE user_id=$1',
  games:"SELECT event_id,state->>'kind' AS kind,state->>'phase' AS phase,state->>'created' AS created,state->>'started' AS started FROM beta_games WHERE (state->'players') ? $1",
@@ -66,6 +68,8 @@ function register(app,pool,auth){
  await c.query('DELETE FROM beta_telegram_flows WHERE user_id=$1',[id]);
  await c.query('DELETE FROM beta_telegram_links WHERE user_id=$1',[id]);
  await c.query('DELETE FROM beta_pilot_feedback WHERE user_id=$1',[id]);
+ await c.query('DELETE FROM beta_kru_rating_results WHERE user_id=$1',[id]);
+ await c.query('DELETE FROM beta_kru_rating WHERE user_id=$1',[id]);
  await c.query('DELETE FROM beta_game_points WHERE user_id=$1 OR event_id IN (SELECT id FROM beta_events WHERE host=$1)',[id]);
  await c.query('DELETE FROM beta_game_requests WHERE user_id=$1 OR event_id IN (SELECT id FROM beta_events WHERE host=$1)',[id]);
  await c.query('DELETE FROM beta_game_notices WHERE user_id=$1 OR actor_id=$1 OR event_id IN (SELECT id FROM beta_events WHERE host=$1)',[id]);

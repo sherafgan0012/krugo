@@ -277,6 +277,20 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       await C.call(route(event,'leave'),{});
       await C.call(endpoint,undefined,403);
     });
+    await t.test('KruRating rated matches settle once and respect membership',async()=>{
+      const ep=route(event,'game'),stats=route(event,'chess-rating');
+      await C.call(stats,undefined,403);assert.equal((await A.call(stats)).self.rating,1000);
+      await A.call(ep,{action:'create',kind:'chess',rated:true,timeControl:'unlimited'},409);
+      let game=(await A.call(ep,{action:'create',kind:'chess',rated:true,timeControl:'15+10',chessRules:{color:'white'}})).game;assert.equal(game.rated,true);
+      const gid=game.id;await B.call(ep,{action:'join',game_id:gid});await A.call(ep,{action:'start',game_id:gid});
+      await A.call(ep,{action:'chess_move',game_id:gid,move:'e2e4',ply:0,revision:0});
+      await B.call(ep,{action:'chess_move',game_id:gid,move:'e7e5',ply:1,revision:1});
+      game=(await B.call(ep,{action:'chess_resign',game_id:gid,ply:2,revision:2})).game;assert.equal(game.ratingResult.after,984);
+      assert.equal((await A.call(ep)).game.ratingResult.after,1016);
+      await B.call(ep,{action:'chess_resign',game_id:gid,ply:2,revision:2},409);
+      const rank=await A.call(stats);assert.equal(rank.self.rating,1016);assert.equal(rank.self.wins,1);assert.equal(rank.leaderboard[0].id,a.id);assert.equal(rank.recent.length,1);assert.equal((await B.call(stats)).self.losses,1);
+      const casual=(await A.call(ep,{action:'create',kind:'chess',timeControl:'unlimited',chessRules:{color:'white'}})).game;await B.call(ep,{action:'join',game_id:casual.id});await A.call(ep,{action:'start',game_id:casual.id});await B.call(ep,{action:'chess_resign',game_id:casual.id,ply:0});assert.equal((await A.call(stats)).self.rating,1016);
+    });
     await t.test('chat, unread markers, polls and plan changes',async()=>{
       await A.call(route(event,'messages'),{message:'Fictional hello'},201);
       assert.ok((await B.call('/api/activity-notifications')).some(n=>n.event_id===event&&n.kind==='group_message'));
