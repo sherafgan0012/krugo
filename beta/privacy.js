@@ -41,7 +41,7 @@ function register(app,pool,auth){
  creator_invitation:'SELECT created_at FROM beta_creator_invites WHERE host_id=$1',
  club_polls:'SELECT id,club_id,question,choices,created_at,closes_at FROM beta_club_polls WHERE creator=$1',
  club_votes:'SELECT poll_id,choice FROM beta_club_votes WHERE user_id=$1',
- club_memberships:'SELECT club_id,joined_at FROM beta_club_members WHERE user_id=$1',
+ club_memberships:'SELECT club_id,joined_at,last_read_post FROM beta_club_members WHERE user_id=$1',
  club_posts:'SELECT id,club_id,body,created_at FROM beta_club_posts WHERE user_id=$1',
  referral_link:'SELECT created_at FROM beta_referral_links WHERE user_id=$1',
  referral_attribution:'SELECT inviter_id,created_at FROM beta_referrals WHERE invitee_id=$1',
