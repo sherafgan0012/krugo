@@ -1323,3 +1323,51 @@ body.authenticated:is([data-screen="events"],[data-screen="live"]) header .wn-se
 /* Full-screen community chatrooms: actual page, not an overlay. */
 .club-page{max-width:920px;margin:0 auto;width:100%;min-width:0}.club-page .cc-screen{height:clamp(420px,79dvh,850px);min-height:0;border:0;border-radius:16px;overflow:hidden;background:var(--bg);display:flex!important;flex-direction:column;box-shadow:0 6px 25px #0000000a}.club-page .cc-header{display:flex;align-items:center;gap:9px;padding:12px 16px;min-height:60px;flex:none}.cc-back{width:34px;height:34px;flex:0 0 34px;border:0;background:transparent;display:grid;place-items:center;padding:6px;border-radius:50%;color:var(--ink)}.cc-back svg{width:23px;height:23px}.club-page .cc-art{width:43px;height:43px;border-radius:50%}.club-page .cc-header b{font-size:16px;letter-spacing:-.3px}.club-page .cc-header small{font-size:11px;color:var(--muted)}.club-page .cc-refresh{background:transparent;border:0;font-size:23px}.club-page .cc-nav{padding:0 12px;gap:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line);flex:none}.club-page .cc-nav button{background:transparent;border:0;border-radius:0;padding:10px 3px;color:var(--muted);font-size:12px;font-weight:650;border-bottom:2px solid transparent}.club-page .cc-nav button.selected{background:transparent;color:var(--accent);border-bottom-color:var(--accent)}.club-page .cc-channel{padding:9px 16px;border:0;font-size:12px;color:var(--muted)}.club-page .cc-chat-scroll{padding:6px 16px 14px!important;flex:1;min-height:0;gap:6px!important}.club-page .cc-date span{background:none;color:var(--muted);padding:0}.club-page .cc-message{gap:9px;padding:7px 0;border-radius:0;background:transparent;box-shadow:none}.club-page .cc-message.cc-mine{background:transparent}.club-page .cc-avatar{width:34px;height:34px;flex-basis:34px;background:var(--soft);font-size:13px;border:0}.club-page .cc-author{gap:6px;align-items:baseline;color:var(--ink)}.club-page .cc-author b{font-size:13px}.club-page .cc-author small{font-size:10px;color:var(--muted)}.club-page .cc-copy p{font-size:14px;line-height:1.45;color:var(--ink)}.club-page .cc-post-action{color:var(--muted);font-size:10px!important;border:0;background:transparent}.club-page .cc-composer{padding:9px 14px 12px;border-top:1px solid var(--line);background:var(--bg);flex:none}.club-page .cc-composer .kc-panel{max-height:min(230px,30dvh);overflow:auto}.club-page .cc-composer .kc-round,.club-page .cc-composer .kc-send{width:36px;height:36px;min-width:36px;flex-basis:36px;border:0}.club-page .cc-composer .kc-input{border:0;background:var(--soft);border-radius:24px}.club-page .cc-composer textarea{background:transparent!important;min-height:38px;max-height:100px;font-size:14px}.club-page .cc-scroll{padding:16px;gap:12px}.club-page .cc-info .cd-cover{max-height:190px}.club-page .club-polls{border:0;box-shadow:none;background:transparent}.club-page .cc-event{border:0;background:var(--soft);padding:11px}.club-page .cc-empty{max-width:350px}.club-page .cc-empty img{width:72px;height:72px}
 @media(max-width:680px){body.club-focused{overflow:hidden;height:var(--dm-viewport,100dvh)}body.club-focused>header,body.club-focused #nav,body.club-focused #app>.version{display:none!important}body.club-focused main{padding:0!important;margin:0!important;width:100%;max-width:none!important;height:var(--dm-viewport,100dvh);overflow:hidden}body.club-focused #app,body.club-focused .club-page,body.club-focused .club-page .cc-screen{height:100%;min-height:0;max-height:none;margin:0;padding:0;border-radius:0;overflow:hidden}body.club-focused #pushactivation:not([hidden]){position:absolute;top:56px;left:8px;right:8px;z-index:4}.club-page .cc-header{padding:calc(7px + env(safe-area-inset-top,0px)) 10px 7px;gap:7px;min-height:56px}.club-page .cc-art{width:37px;height:37px}.club-page .cc-nav{gap:6px;padding:0 8px}.club-page .cc-channel{padding:8px 10px}.club-page .cc-chat-scroll{padding:5px 10px 10px!important}.club-page .cc-composer{padding:7px 9px calc(7px + env(safe-area-inset-bottom,0px))}.club-page .cc-scroll{padding:12px}.club-page .cc-avatar{width:29px;height:29px;flex-basis:29px}.club-page .cc-message{gap:7px}.club-page .cc-copy p{font-size:13px}}
+
+/* KruGo visual system: shared scale, local fonts, spacing and icon rhythm. */
+:root{--kg-font:system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;--kg-title:clamp(26px,3.8vw,32px);--kg-section:19px;--kg-item:15px;--kg-body:14px;--kg-meta:12px;--kg-caption:11px;--kg-icon:22px;--kg-touch:44px;--kg-gap:12px;--kg-pad:16px;--kg-radius:16px}
+body{font-family:var(--kg-font);font-size:var(--kg-body);line-height:1.45;-webkit-text-size-adjust:100%;text-rendering:optimizeLegibility}
+button,input,textarea,select{font-family:inherit;letter-spacing:normal}
+:where(button,input,textarea,select,a,summary):focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+:where(.ga-heading,.gc-heading,.pp-title,.im-inbox .ci-heading) h1,.im-inbox .ci-heading h1,.ga-heading h1,.gc-heading h1,.pp-title h1{font-size:var(--kg-title);font-weight:760;letter-spacing:-.035em;line-height:1.15}
+.wn-section h2,.ga-section h2,.gc-step h2,.pp-section h2{font-size:var(--kg-section);font-weight:720;letter-spacing:-.025em;line-height:1.25}
+.ga-heading p,.gc-heading p,.pp-page .muted,.im-inbox .ui-inbox-note{font-size:var(--kg-meta);line-height:1.45}
+.wn-home,.ga-page,.gc-page,.pp-page,.ui-inbox.im-inbox{gap:16px}
+.wn-title,.ga-card-copy b,.im-inbox .threadtext b,.cc-header b,.dm-focus .dm-identity .convtitle b,.lv-top .lr-hostcopy b{font-size:var(--kg-item);font-weight:680;letter-spacing:-.015em;line-height:1.3}
+.wn-meta,.ga-card-copy small,.im-inbox .threadtext>small,.cc-header small,.dm-focus .dm-identity .convtitle small,.lv-top .lr-hostcopy small{font-size:var(--kg-meta);line-height:1.35}
+.dm-focus .dm-row .chatbubble,.club-page .cc-copy p,.lv-chat .lc-comment .chatbubble{font-size:var(--kg-body);line-height:1.48}
+.dm-focus .dm-header,.club-page .cc-header,.lv-top{gap:8px;align-items:center}
+.dm-focus .dm-header :is(.dm-back,.dm-more,.chat-search-button),.club-page :is(.cc-back,.cc-refresh),.lv-top :is(.lv-back,.lv-info,.chat-search-button){width:var(--kg-touch);height:var(--kg-touch);flex:0 0 var(--kg-touch);padding:10px;border-radius:50%;border:0;background:transparent}
+.dm-focus .dm-header :is(.dm-back,.dm-more,.chat-search-button) svg,.club-page .cc-back svg,.lv-top :is(.lv-back,.lv-info,.chat-search-button) svg,.im-inbox .im-new svg{width:var(--kg-icon);height:var(--kg-icon);display:block}
+.im-inbox .im-new{width:var(--kg-touch);height:var(--kg-touch)}
+.im-inbox .ui-inbox-row{gap:var(--kg-gap);padding-block:12px}.im-inbox .private-meta>small,.dm-focus .dm-delivery,.club-page .cc-author small,.lv-chat .lc-comment .chatmeta{font-size:var(--kg-caption);font-variant-numeric:tabular-nums}
+.im-inbox .ui-filters button,.club-page .cc-nav button{min-height:40px;font-size:var(--kg-meta);font-weight:650}
+.dm-focus .kc-row,.club-page .kc-row,.lv-bottom .kc-row{gap:8px}
+.dm-focus .kc-input,.club-page .kc-input,.lv-bottom .kc-input{min-height:44px;align-items:flex-end}
+.dm-focus .kc-input textarea,.club-page .kc-input textarea,.lv-bottom .kc-input textarea{font-size:var(--kg-body);line-height:1.4}
+.dm-focus .kc-round,.dm-focus .kc-send,.club-page .kc-round,.club-page .kc-send,.lv-bottom .kc-round,.lv-bottom .kc-send{width:var(--kg-touch);height:var(--kg-touch);min-width:var(--kg-touch);flex-basis:var(--kg-touch)}
+body.authenticated #nav .kn-icon svg{width:var(--kg-icon);height:var(--kg-icon)}
+body.authenticated #nav button[data-tab=create] .kn-icon svg{width:24px;height:24px}
+body.authenticated #nav button[data-tab]{font-size:var(--kg-caption);min-height:48px}
+.cs-overlay .cs-result-copy b,.club-page .cc-author b{font-weight:680}
+.lv-dock .lr-action,.lv-popover summary{min-height:44px;font-size:10px}
+.lv-dock .lr-action svg,.lv-popover summary svg{width:var(--kg-icon);height:var(--kg-icon)}
+/* Prompts belong to the inbox/settings, never above focused chat controls. */
+body:is(.dm-focused,.club-focused) #pushactivation{display:none!important}
+@media(max-width:680px){
+ :root{--kg-title:28px;--kg-section:18px;--kg-pad:12px;--kg-gap:9px;--kg-meta:11px;--kg-icon:21px;--kg-touch:40px}
+ .wn-home,.ga-page,.gc-page,.pp-page,.ui-inbox.im-inbox{gap:12px}
+ .dm-focus .dm-header,.club-page .cc-header,.lv-top{gap:5px}
+ .dm-focus .dm-header .dm-identity,.lv-top .lr-hostline,.club-page .cc-header>div{min-width:0}
+ .dm-focus .dm-header :is(.dm-back,.dm-more,.chat-search-button),.club-page :is(.cc-back,.cc-refresh),.lv-top :is(.lv-back,.lv-info,.chat-search-button){padding:8px}
+ .lv-top :is(.lv-back,.lv-info,.chat-search-button){width:32px;height:40px;flex-basis:32px;padding:5px}
+ .lv-top .lr-hostcopy b{font-size:13px}.lv-top .lr-hostcopy small{font-size:10px}
+ .dm-focus .kc-row,.club-page .kc-row,.lv-bottom .kc-row{gap:5px}
+ .im-inbox .ui-inbox-row{padding-block:10px;gap:9px}
+ .im-inbox .ui-filters button{min-height:36px}
+ .club-page .cc-nav button{min-height:44px}
+ /* iOS won't zoom focused inputs when their computed size is 16px. */
+ .dm-focus .kc-input textarea,.club-page .kc-input textarea,.lv-bottom .kc-input textarea{font-size:16px}
+}
+@media(max-width:350px){.lv-top .lr-art{width:28px;height:28px}.dm-focus .dm-header :is(.dm-back,.dm-more,.chat-search-button){width:34px;flex-basis:34px}.dm-focus .dm-header .dm-identity .socialavatar{width:32px;height:32px}}
+@media(prefers-reduced-motion:reduce){.dm-focus *, .club-page *, .lv-screen *{scroll-behavior:auto!important}}
