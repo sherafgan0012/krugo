@@ -1487,3 +1487,5 @@ body:is(.dm-focused,.club-focused) #pushactivation{display:none!important}
 .ch-match .chess-square.ch-king-check{box-shadow:inset 0 0 0 3px #a53131,inset 0 0 20px #a5313160}
 .ch-match .chess-square:has(.ch-piece svg){overflow:visible}.ch-match .ch-piece{will-change:auto}
 @media(prefers-reduced-motion:reduce){.ch-match .ch-piece{animation:none!important;transition:none!important}}
+
+.ch-flip{flex:none;padding:7px 9px;border-radius:8px;font-size:11px;background:var(--soft);color:var(--ink);border:1px solid var(--line);min-height:36px}.ch-match .chess-square.ch-pre-pick{box-shadow:inset 0 0 0 3px #487bba}.ch-match .chess-square.ch-pre-queued{box-shadow:inset 0 0 0 100px #4888c977}.ch-premove-status{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:4px 0;font-size:11px;color:var(--muted)}.ch-premove-status:empty{display:none}.ch-premove-status button{background:var(--soft);color:var(--ink);border-color:var(--line);font-size:11px;min-height:34px;border-radius:7px}
