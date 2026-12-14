@@ -47,3 +47,6 @@ Do not put real access codes, database credentials, private messages or personal
 ## Code-free pilot limits
 - Registration requires adult and test-only confirmation; the server caps live accounts at 50 by default (PILOT_ACCOUNT_CAP, maximum 100). Set PILOT_REGISTRATION=closed in the service environment to stop new guest and persistent registrations without affecting existing sign-ins. Share only with selected technical testers; anyone who obtains the URL may sign up while registration is open.
 - Admin entrance is a link to the protected dashboard, not a way to self-assign administrator privileges. Configure a separate strong ADMIN_ACCESS_CODE in Render if not already configured.
+
+## Private audio-note pilot
+- Synthetic tones only, 1–15 seconds. No microphone, uploaded audio, or stored binary audio. Only the duration and message metadata are stored; playback regenerates a deterministic WAV locally. Existing private-chat access, deletion, and export apply. No forwarding or editing of test audio notes. Before enabling real voice capture, establish lawful recording/consent, bounded and validated media storage, retention/deletion, moderation/reporting, access control, and mobile testing.

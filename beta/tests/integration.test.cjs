@@ -320,7 +320,7 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       await C.call('/api/people/'+a.id+'/connect',{action:'request'});
       await A.call('/api/people/'+c.id+'/connect',{action:'accept'});
       const ac='/api/people/'+c.id,ca='/api/people/'+a.id;
-      await A.call(ac+'/messages',{message:'Fictional private message'},201);
+      await A.call(ac+'/messages',{synthetic_audio_seconds:16,synthetic:true},400);await A.call(ac+'/messages',{synthetic_audio_seconds:5},400);await A.call(ac+'/messages',{synthetic_audio_seconds:5,synthetic:true},201);const note=(await C.call(ca+'/messages')).at(-1);assert.equal(note.synthetic_audio_seconds,5);await A.call(ac+'/message-action',{action:'edit',ids:[String(note.id)],body:'Changed'},403);await A.call(ac+'/message-action',{action:'delete',ids:[String(note.id)]});assert.equal((await C.call(ca+'/messages')).at(-1).synthetic_audio_seconds,null);await A.call(ac+'/messages',{message:'Fictional private message'},201);
       const dm=(await C.call(ca+'/messages')).at(-1),dmId=String(dm.id);
       await B.call('/api/people/'+a.id+'/message-info/'+dmId,undefined,403);
       assert.equal((await A.call(ac+'/message-info/'+dmId)).readers[0].seen,false);

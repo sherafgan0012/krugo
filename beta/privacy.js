@@ -29,7 +29,7 @@ function register(app,pool,auth){
  saved:'SELECT event_id FROM beta_saved WHERE user_id=$1',
  attendance:'SELECT event_id,self_confirmed,host_confirmed FROM beta_attendance WHERE user_id=$1',
  group_messages:'SELECT event_id,body,sent_at,kind FROM beta_messages WHERE user_id=$1',
- direct_messages_sent:'SELECT recipient,body,sent_at FROM beta_direct_messages WHERE sender=$1',
+ direct_messages_sent:'SELECT recipient,body,sent_at,synthetic_audio_seconds FROM beta_direct_messages WHERE sender=$1',
  connections:'SELECT CASE WHEN low_id=$1 THEN high_id ELSE low_id END AS connection_id,status,updated_at FROM beta_connections WHERE low_id=$1 OR high_id=$1',
  feedback:'SELECT event_id,tone,comment,created_at,hidden,author_id=$1 AS written_by_me FROM beta_feedback WHERE author_id=$1 OR target_id=$1',
  polls:'SELECT id,event_id,question,kind,options,created_at FROM beta_polls WHERE creator=$1',
