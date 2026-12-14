@@ -41,7 +41,7 @@ function register(app,pool,auth){
  creator_invitation:'SELECT created_at FROM beta_creator_invites WHERE host_id=$1',
  live_reminders:'SELECT schedule_id,created_at,seen_at FROM beta_live_reminders WHERE user_id=$1',
  live_schedule:"SELECT id,title,topic,duration,capacity,language,starts_at,created_at,encode(cover_jpeg,'base64') AS cover_jpeg_base64 FROM beta_live_schedule WHERE host=$1",
- live_wallet:'SELECT balance,claimed_day FROM beta_live_wallet WHERE user_id=$1',
+ live_wallet:'SELECT balance,claimed_day,streak_enabled,streak_days,streak_best FROM beta_live_wallet WHERE user_id=$1',
  live_gifts:'SELECT event_id,kind,created_at FROM beta_live_gifts WHERE sender_id=$1',
  live_raids:'SELECT r.source_id,r.target_id,r.created_at FROM beta_live_raids r JOIN beta_events e ON e.id=r.source_id WHERE e.host=$1',
  live_follows:'SELECT host_id,created_at FROM beta_live_follows WHERE follower_id=$1',
