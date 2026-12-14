@@ -21,7 +21,7 @@ function register(app,pool,auth){
  game_points:'SELECT event_id,game_key,kind,points,created_at FROM beta_game_points WHERE user_id=$1',
  game_requests:'SELECT event_id,kind,status,created_at FROM beta_game_requests WHERE user_id=$1',
  games:"SELECT event_id,state->>'kind' AS kind,state->>'phase' AS phase,state->>'created' AS created,state->>'started' AS started FROM beta_games WHERE (state->'players') ? $1",
- profile:'SELECT id,alias,username,display_name,profile_city,bio,avatar,interests,profile_language,encode(photo_jpeg ,\'base64\') AS photo_jpeg_base64 FROM beta_users WHERE id=$1',
+ profile:'SELECT id,alias,username,display_name,profile_city,bio,avatar,interests,profile_language,chat_presence,encode(photo_jpeg ,\'base64\') AS photo_jpeg_base64 FROM beta_users WHERE id=$1',
  hosted:'SELECT id,title,city,category,capacity,meeting_at,location,area,language,description,join_mode,completed_at,deleted_at,live_topic,live_ends_at,live_ended_at,encode(cover_jpeg ,\'base64\') AS cover_jpeg_base64 FROM beta_events WHERE host=$1',
  memberships:'SELECT event_id,joined_at FROM beta_members WHERE user_id=$1',
  activity_history:'SELECT event_id FROM beta_join_history WHERE user_id=$1',
@@ -104,7 +104,7 @@ function register(app,pool,auth){
  await c.query('DELETE FROM beta_event_notices WHERE user_id=$1',[id]);
  await c.query('DELETE FROM beta_feedback WHERE (author_id=$1 OR target_id=$1) AND reported_at IS NULL',[id]);
  await c.query('UPDATE beta_feedback SET hidden=true WHERE author_id=$1 OR target_id=$1',[id]);
- await c.query("UPDATE beta_users SET username=NULL,password_hash=NULL,recovery_hash=NULL,token_hash=$2,alias='Deleted member',display_name='',bio='',interests='[]'::jsonb,profile_city='Saint Petersburg',profile_language='any',avatar='purple',photo_jpeg=NULL,expires=now(),suspended_at=COALESCE(suspended_at,now()),account_deleted_at=now() WHERE id=$1",[id,hash(crypto.randomBytes(32))]);
+ await c.query("UPDATE beta_users SET username=NULL,password_hash=NULL,recovery_hash=NULL,token_hash=$2,alias='Deleted member',display_name='',bio='',interests='[]'::jsonb,profile_city='Saint Petersburg',profile_language='any',avatar='purple',photo_jpeg=NULL,chat_presence=false,expires=now(),suspended_at=COALESCE(suspended_at,now()),account_deleted_at=now() WHERE id=$1",[id,hash(crypto.randomBytes(32))]);
  await c.query('COMMIT');res.clearCookie('krugo_beta',{path:'/'}).json({ok:true});
  }catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}}));
 }

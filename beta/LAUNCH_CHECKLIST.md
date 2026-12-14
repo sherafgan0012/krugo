@@ -50,3 +50,6 @@ Do not put real access codes, database credentials, private messages or personal
 
 ## Private audio-note pilot
 - Synthetic tones only, 1–15 seconds. No microphone, uploaded audio, or stored binary audio. Only the duration and message metadata are stored; playback regenerates a deterministic WAV locally. Existing private-chat access, deletion, and export apply. No forwarding or editing of test audio notes. Before enabling real voice capture, establish lawful recording/consent, bounded and validated media storage, retention/deletion, moderation/reporting, access control, and mobile testing.
+
+## Private chat responsiveness
+- Chat activity sharing is off by default, applies only within accepted private conversations, and is stored as a preference. Activity/typing signals expire in memory after 12/6 seconds; no last-seen timestamp or typing content is stored. The pilot uses bounded polling, not WebSockets; verify device behavior, blocking, opt-out and shared-host request capacity before release.
