@@ -1371,3 +1371,16 @@ body:is(.dm-focused,.club-focused) #pushactivation{display:none!important}
 }
 @media(max-width:350px){.lv-top .lr-art{width:28px;height:28px}.dm-focus .dm-header :is(.dm-back,.dm-more,.chat-search-button){width:34px;flex-basis:34px}.dm-focus .dm-header .dm-identity .socialavatar{width:32px;height:32px}}
 @media(prefers-reduced-motion:reduce){.dm-focus *, .club-page *, .lv-screen *{scroll-behavior:auto!important}}
+
+/* Short, low-distraction interaction feedback. Never animate scrolling or layout size. */
+@media(prefers-reduced-motion:no-preference){
+ .im-inbox .ui-filters button,.club-page .cc-nav button,.dm-focus .kc-round,.dm-focus .kc-send,.club-page .kc-round,.club-page .kc-send,.lv-bottom .kc-round,.lv-bottom .kc-send,.lv-dock .lr-action,.lv-popover summary,.im-new,body.authenticated #nav .kn-icon{transition:background-color .14s ease,color .14s ease,border-color .14s ease,scale .1s ease}
+ .im-inbox .ui-filters button:not(:disabled):active,.club-page .cc-nav button:not(:disabled):active,.dm-focus .kc-round:not(:disabled):active,.dm-focus .kc-send:not(:disabled):active,.club-page .kc-round:not(:disabled):active,.club-page .kc-send:not(:disabled):active,.lv-bottom .kc-round:not(:disabled):active,.lv-bottom .kc-send:not(:disabled):active,.lv-dock .lr-action:not(:disabled):active,.lv-popover summary:active,.im-new:active,body.authenticated #nav button:active .kn-icon{scale:.95}
+ .lv-popover[open]>div{animation:kruDockIn .15s cubic-bezier(.2,.8,.2,1)}
+ .cs-overlay .dialog,.chatmenuoverlay .dialog{animation:kruPanelIn .18s cubic-bezier(.2,.8,.2,1)}
+}
+@keyframes kruDockIn{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@keyframes kruPanelIn{from{opacity:.78;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){
+ .im-inbox *, .dm-focus *, .club-page *, .lv-screen *, .cs-overlay *, .chatmenuoverlay *{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}
