@@ -38,6 +38,7 @@ function register(app,pool,auth){
  reports_submitted:'SELECT event_id,target_id,reason,created_at FROM beta_reports WHERE reporter=$1',
  profile_reports_submitted:'SELECT target_id,reason,created_at FROM beta_profile_reports WHERE reporter=$1',
  invitations:'SELECT event_id,status,created_at,sender=$1 AS sent_by_me FROM beta_invitations WHERE sender=$1 OR recipient=$1',
+ live_schedule:"SELECT id,title,topic,duration,capacity,language,starts_at,created_at,encode(cover_jpeg,'base64') AS cover_jpeg_base64 FROM beta_live_schedule WHERE host=$1",
  live_wallet:'SELECT balance,claimed_day FROM beta_live_wallet WHERE user_id=$1',
  live_gifts:'SELECT event_id,kind,created_at FROM beta_live_gifts WHERE sender_id=$1',
  live_raids:'SELECT r.source_id,r.target_id,r.created_at FROM beta_live_raids r JOIN beta_events e ON e.id=r.source_id WHERE e.host=$1',
@@ -70,6 +71,7 @@ function register(app,pool,auth){
  await c.query('DELETE FROM beta_votes WHERE user_id=$1 OR poll_id IN(SELECT id FROM beta_polls WHERE creator=$1)',[id]);
  await c.query('DELETE FROM beta_polls WHERE creator=$1',[id]);
  await c.query('DELETE FROM beta_connections WHERE low_id=$1 OR high_id=$1',[id]);
+ await c.query('DELETE FROM beta_live_schedule WHERE host=$1',[id]);
  await c.query('DELETE FROM beta_live_wallet WHERE user_id=$1',[id]);
  await c.query('DELETE FROM beta_live_gifts WHERE sender_id=$1 OR event_id IN (SELECT id FROM beta_events WHERE host=$1)',[id]);
  await c.query('DELETE FROM beta_live_raids WHERE source_id IN (SELECT id FROM beta_events WHERE host=$1) OR target_id IN (SELECT id FROM beta_events WHERE host=$1)',[id]);
