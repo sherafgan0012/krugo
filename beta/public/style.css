@@ -1209,3 +1209,6 @@ body.authenticated:is([data-screen="events"],[data-screen="live"]) header .wn-se
 
 /* Opt-in scheduled broadcast reminders. */
 .up-reminder{display:flex;align-items:center;gap:4px;max-width:108px;flex:none;font-size:10px;font-weight:700;line-height:1.2;padding:7px 8px;border-radius:12px;background:var(--surface);color:var(--accent);border:1px solid var(--accent-border);text-align:left}.up-reminder svg{width:15px;height:15px;flex:none}.up-reminder[aria-pressed=true]{background:var(--soft);border-color:var(--accent);color:var(--accent)}.up-reminder span{overflow-wrap:anywhere}.up-filters{flex-wrap:wrap}
+
+/* Local WebRTC quality and connection diagnostics */
+.vq-panel{display:grid;gap:4px;padding:7px 8px;border:1px solid var(--line);border-radius:10px;background:var(--surface);min-width:0}.vq-line{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px}.vq-line span,.vq-panel small{color:var(--muted);font-size:10px}.vq-toggle{justify-self:start;font-size:11px;padding:6px 8px;border-radius:12px}.vq-toggle[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
