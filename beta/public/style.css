@@ -1151,3 +1151,22 @@ body[data-screen="startup"] #installstrip{display:none}
 @keyframes ksLogoIn{from{opacity:0;transform:translateY(12px) scale(.86)}to{opacity:1;transform:translateY(0) scale(1)}}@keyframes ksCopyIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}@keyframes ksDot{0%,100%{opacity:.45;transform:translateY(0)}50%{opacity:1;transform:translateY(-3px)}}
 @media(prefers-reduced-motion:no-preference){.ks-intro .ks-logo{animation:ksLogoIn .48s cubic-bezier(.2,.8,.2,1) both}.ks-intro .ks-wordmark,.ks-intro .ks-copy{animation:ksCopyIn .4s ease-out .12s both}.ks-intro .ks-progress i{animation:ksDot .65s ease-in-out 2}.ks-intro .ks-progress i:nth-child(2){animation-delay:.1s}.ks-intro .ks-progress i:nth-child(3){animation-delay:.2s}}
 @media(max-width:350px){.ks-screen{border-radius:18px;padding:24px 12px;gap:14px}.ks-wordmark{font-size:30px}.ks-copy h1{font-size:20px}}
+
+/* Unified navigation: stable icons, consistent selection, safe-area spacing. */
+body.authenticated #nav{--kn-surface:var(--surface,#fff);--kn-text:var(--muted);--kn-active:var(--accent);--kn-selected:var(--soft);background:var(--kn-surface);border-color:var(--line);box-shadow:none}
+body.authenticated:is([data-screen="events"],[data-screen="live"]) #nav{background:var(--kn-surface);border-color:var(--line)}
+body.authenticated #nav button[data-tab]{position:relative;display:flex;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:48px;padding:3px 4px;border:0;border-radius:12px;background:transparent;color:var(--kn-text);font-size:11px;font-weight:650;line-height:1.15;box-shadow:none}
+body.authenticated #nav button[data-tab].active{color:var(--kn-active);background:transparent}
+body.authenticated #nav .kn-icon{position:relative;display:grid;place-items:center;width:42px;height:29px;flex:none;border-radius:12px;color:inherit}
+body.authenticated #nav button.active .kn-icon{background:var(--kn-selected)}
+body.authenticated #nav .kn-icon svg{display:block;width:23px;height:23px;padding:0;background:transparent;border-radius:0;color:inherit;box-shadow:none;fill:none;stroke:currentColor}
+body.authenticated #nav button[data-tab=create] .kn-icon{width:42px;height:32px;background:#ff985c;color:#271a12;box-shadow:0 2px 6px #d9773830}
+body.authenticated #nav button[data-tab=create] .kn-icon svg{width:25px;height:25px;background:transparent;color:inherit}
+body.authenticated #nav button[data-tab=create].active .kn-icon{outline:2px solid var(--kn-active);outline-offset:2px}
+body.authenticated #nav .kn-label{white-space:nowrap;line-height:1.1}
+body.authenticated #nav .chatnavbadge{top:-3px;left:auto;right:-5px;min-width:17px;height:17px;font-size:9px;outline:2px solid var(--kn-surface)}
+@media(max-width:1049px){body.authenticated #nav{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:3px;padding:5px max(5px,calc((100vw - 600px)/2)) max(7px,env(safe-area-inset-bottom,0px));min-height:var(--nav-height)}body.authenticated #nav button[data-tab]{flex:1 1 0;flex-direction:column}}
+@media(min-width:1050px){body.authenticated #nav{padding:24px 12px;gap:7px;align-items:stretch}body.authenticated #nav button[data-tab]{flex:0 0 auto;justify-content:flex-start;gap:9px;font-size:13px;padding:8px}body.authenticated #nav button.active{background:var(--kn-selected)}body.authenticated #nav button.active .kn-icon{background:transparent}body.authenticated #nav .kn-icon{width:33px;height:32px}body.authenticated #nav button[data-tab=create] .kn-icon{width:33px;height:32px}}
+@media(max-width:350px){body.authenticated #nav button[data-tab]{font-size:10px;padding-inline:1px}body.authenticated #nav .kn-icon{width:36px}}
+@media(prefers-reduced-motion:no-preference){body.authenticated #nav button[data-tab] .kn-icon{transition:background .16s ease,transform .12s ease}body.authenticated #nav button[data-tab]:active .kn-icon{transform:scale(.92)}}
+@media(prefers-reduced-motion:reduce){body.authenticated #nav button[data-tab],body.authenticated #nav .kn-icon{transition:none!important}}
