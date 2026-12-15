@@ -1770,3 +1770,6 @@ button.ch-avatar-voice{pointer-events:auto;cursor:pointer}
 .ch-mini-restore:focus-visible,.ch-mini-mic:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 
 .ch-mini-copy small:not(.ch-mini-turn){font-weight:500}.chess-match-overlay .dialoghead [data-chess-minimize]{min-width:40px;min-height:40px}
+
+/* Rematch options remain inside the result card, collapsed by default. */
+.ch-rematch-custom{flex:1 0 100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 10px;box-sizing:border-box;min-width:0}.ch-rematch-custom summary{cursor:pointer;font-size:12px;font-weight:650}.ch-rematch-custom form{display:grid;gap:8px;margin-top:8px}.ch-rematch-custom label{display:grid;gap:4px;font-size:11px;color:var(--muted)}.ch-rematch-custom select{width:100%;min-height:40px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink)}.ch-rematch-terms{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:100%}.ch-rematch-terms>span{display:grid;gap:3px;padding:7px 4px;background:var(--surface);border-radius:7px;min-width:0;overflow-wrap:anywhere}.ch-rematch-terms b{font-size:12px}.ch-rematch-terms small{font-size:10px}
