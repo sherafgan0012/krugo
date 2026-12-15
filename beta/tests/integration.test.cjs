@@ -168,9 +168,11 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
         await call(E,newPath+'/'+newApplication,{action:'approve'});
         assert.equal((await call(loser,'/applications')).applications.find(a=>a.id===losingApplication).status,'withdrawn');
         assert.equal((await call(loser,'/me')).kingdom.id,newRealm.id);
-        await call(E,'/kingdoms/'+newRealm.id+'/leave',{confirm:false},400);
-        await call(A,'/kingdoms/'+newRealm.id+'/leave',{confirm:true},404);
-        await call(E,'/kingdoms/'+newRealm.id+'/leave',{confirm:true});await call(E,'/kingdoms/'+newRealm.id+'/leave',{confirm:true});
+        const departureNonce=randomUUID();
+        await call(E,'/kingdoms/'+newRealm.id+'/leave',{confirm:false,nonce:departureNonce},400);
+        await call(A,'/kingdoms/'+newRealm.id+'/leave',{confirm:true,nonce:randomUUID()},404);
+        await call(E,'/kingdoms/'+newRealm.id+'/leave',{confirm:true,nonce:departureNonce});await call(E,'/kingdoms/'+newRealm.id+'/leave',{confirm:true,nonce:departureNonce});
+        await call(E,'/kingdoms/'+publicId+'/leave',{confirm:true,nonce:departureNonce},409);
         assert.deepEqual(await call(E,'/me'),{kingdom:null});
         assert.equal((await call(loser,'/me')).kingdom.role,'governor');
         assert.equal((await pool.query('SELECT governor_id FROM rv_kingdoms WHERE id=$1',[newRealm.id])).rows[0].governor_id,loserId);

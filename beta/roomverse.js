@@ -121,6 +121,13 @@ CREATE TABLE IF NOT EXISTS rv_applications (
 CREATE UNIQUE INDEX IF NOT EXISTS rv_applications_pending_pair ON rv_applications(kingdom_id,user_id) WHERE status='pending';
 CREATE INDEX IF NOT EXISTS rv_applications_user_idx ON rv_applications(user_id,status,created_at DESC);
 CREATE INDEX IF NOT EXISTS rv_applications_queue_idx ON rv_applications(kingdom_id,status,created_at,id);
+CREATE TABLE IF NOT EXISTS rv_departure_requests (
+ user_id text NOT NULL REFERENCES beta_users(id),
+ nonce uuid NOT NULL,
+ kingdom_id uuid NOT NULL REFERENCES rv_kingdoms(id),
+ created_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(user_id,nonce)
+);
 
 `;
 async function migrate(pool){
@@ -316,9 +323,8 @@ async function governorApplications(db,uid,id,config){
  if(!validKingdom(id))throw problem(400,'invalid_application');
  const valid=await db.query("SELECT 1 FROM rv_kingdoms k JOIN rv_members m ON m.kingdom_id=k.id AND m.user_id=k.governor_id WHERE k.id=$1 AND k.status='active' AND k.governor_id=$2 AND m.status='citizen' AND m.role='governor'",[id,uid]);
  if(!valid.rowCount)throw problem(404,'kingdom_unavailable');
- const q=await db.query("SELECT a.id,a.user_id,a.created_at,u.alias FROM rv_applications a JOIN beta_users u ON u.id=a.user_id WHERE a.kingdom_id=$1 AND a.status='pending' AND u.username IS NOT NULL AND u.suspended_at IS NULL AND u.account_deleted_at IS NULL AND a.user_id=ANY($2::text[]) AND NOT EXISTS (SELECT 1 FROM beta_blocks b WHERE (b.user_id=$3 AND b.target_id=a.user_id) OR (b.user_id=a.user_id AND b.target_id=$3)) ORDER BY a.created_at,a.id LIMIT 100",[id,Array.from(config.ids),uid]);
- const visible=[];for(const row of q.rows)if(!await blockedInKingdom(db,id,row.user_id))visible.push(row);
- return {applications:visible};
+ const q=await db.query("SELECT a.id,a.created_at,u.alias FROM rv_applications a JOIN beta_users u ON u.id=a.user_id JOIN rv_kingdoms k ON k.id=a.kingdom_id WHERE a.kingdom_id=$1 AND a.status='pending' AND k.governor_id=$3 AND k.status='active' AND u.username IS NOT NULL AND u.suspended_at IS NULL AND u.account_deleted_at IS NULL AND a.user_id=ANY($2::text[]) AND NOT EXISTS (SELECT 1 FROM beta_blocks b WHERE (b.user_id=a.user_id AND (b.target_id=k.founder_id OR b.target_id=k.governor_id OR EXISTS (SELECT 1 FROM rv_members m WHERE m.kingdom_id=k.id AND m.user_id=b.target_id AND m.status='citizen'))) OR (b.target_id=a.user_id AND (b.user_id=k.founder_id OR b.user_id=k.governor_id OR EXISTS (SELECT 1 FROM rv_members m WHERE m.kingdom_id=k.id AND m.user_id=b.user_id AND m.status='citizen')))) ORDER BY a.created_at,a.id LIMIT 100",[id,Array.from(config.ids),uid]);
+ return {applications:q.rows};
 }
 
 // Called under the same account lock used by founding and approval. Pending
@@ -326,7 +332,7 @@ async function governorApplications(db,uid,id,config){
 async function closeApplications(c,uid,except=null){
  await c.query("WITH changed AS (UPDATE rv_applications SET status='withdrawn',decided_at=now(),decided_by=$1 WHERE user_id=$1 AND status='pending' AND ($2::uuid IS NULL OR id<>$2::uuid) RETURNING id,kingdom_id) INSERT INTO rv_audit(actor_id,kingdom_id,action,target,reason) SELECT $1,kingdom_id,'citizenship_withdrawn',id::text,'account_or_membership_changed' FROM changed",[uid,except]);
 }
-function leaveInput(body){return !!body&&typeof body==='object'&&!Array.isArray(body)&&Object.keys(body).length===1&&body.confirm===true}
+function leaveInput(body){return body&&typeof body==='object'&&!Array.isArray(body)&&Object.keys(body).length===2&&body.confirm===true&&typeof body.nonce==='string'&&UUID.test(body.nonce)?body.nonce.toLowerCase():null}
 async function retireMembership(c,uid,id,reason){
  const k=(await c.query('SELECT id,governor_id,status FROM rv_kingdoms WHERE id=$1 FOR UPDATE',[id])).rows[0];
  if(!k)throw problem(404,'kingdom_unavailable');
@@ -346,12 +352,15 @@ async function retireMembership(c,uid,id,reason){
  return {left:true,replayed:false};
 }
 async function leaveKingdom(pool,uid,id,body){
- if(!validKingdom(id)||!leaveInput(body))throw problem(400,'invalid_departure');
+ const nonce=leaveInput(body);if(!validKingdom(id)||!nonce)throw problem(400,'invalid_departure');
  return transaction(pool,async c=>{
   const actor=(await accountLocks(c,[uid])).get(uid);
   if(!actor?.eligible||!actor.signed_in)throw problem(403,'account_unavailable');
+  const previous=(await c.query('SELECT kingdom_id FROM rv_departure_requests WHERE user_id=$1 AND nonce=$2',[uid,nonce])).rows[0];
+  if(previous){if(previous.kingdom_id!==id.toLowerCase())throw problem(409,'nonce_conflict');return {left:true,replayed:true}}
   const result=await retireMembership(c,uid,id,'voluntary');
-  await closeApplications(c,uid);
+  if(!result.replayed)await closeApplications(c,uid);
+  await c.query('INSERT INTO rv_departure_requests(user_id,nonce,kingdom_id) VALUES($1,$2,$3)',[uid,nonce,id]);
   return result;
  });
 }
