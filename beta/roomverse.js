@@ -107,6 +107,20 @@ CREATE TABLE IF NOT EXISTS rv_audit (
  created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS rv_audit_kingdom_idx ON rv_audit(kingdom_id,created_at DESC,id);
+CREATE TABLE IF NOT EXISTS rv_applications (
+ id uuid PRIMARY KEY,
+ kingdom_id uuid NOT NULL REFERENCES rv_kingdoms(id),
+ user_id text NOT NULL REFERENCES beta_users(id),
+ status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','declined','withdrawn')),
+ created_at timestamptz NOT NULL DEFAULT now(),
+ decided_at timestamptz,
+ decided_by text REFERENCES beta_users(id),
+ CHECK ((status='pending' AND decided_at IS NULL AND decided_by IS NULL) OR (status<>'pending' AND decided_at IS NOT NULL AND decided_by IS NOT NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS rv_applications_pending_pair ON rv_applications(kingdom_id,user_id) WHERE status='pending';
+CREATE INDEX IF NOT EXISTS rv_applications_user_idx ON rv_applications(user_id,status,created_at DESC);
+CREATE INDEX IF NOT EXISTS rv_applications_queue_idx ON rv_applications(kingdom_id,status,created_at,id);
+
 `;
 async function migrate(pool){
  const c=await pool.connect();
@@ -207,14 +221,115 @@ async function discoverKingdoms(db,uid,query){
  const kingdoms=result.rows.slice(0,limit);
  return {kingdoms,nextCursor:result.rows.length>limit?kingdoms.at(-1).id:null};
 }
+
+// Applications are separate from membership history. All mutations lock account rows
+// in canonical DB order, then the kingdom; founding also locks the account first.
+function applicationInput(body){
+ return body&&typeof body==='object'&&!Array.isArray(body)&&Object.keys(body).length===1&&typeof body.nonce==='string'&&UUID.test(body.nonce)?body.nonce.toLowerCase():null;
+}
+function decisionInput(body){
+ return body&&typeof body==='object'&&!Array.isArray(body)&&Object.keys(body).length===1&&['approve','decline','withdraw'].includes(body.action)?body.action:null;
+}
+function validKingdom(id){return typeof id==='string'&&UUID.test(id)}
+async function transaction(pool,work){
+ const c=await pool.connect();try{await c.query('BEGIN');const value=await work(c);await c.query('COMMIT');return value}
+ catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}
+}
+async function accountLocks(c,ids){
+ const r=await c.query("SELECT id,(username IS NOT NULL AND suspended_at IS NULL AND account_deleted_at IS NULL) AS eligible,(expires>now()) AS signed_in FROM beta_users WHERE id=ANY($1::text[]) ORDER BY id FOR UPDATE",[Array.from(new Set(ids))]);
+ return new Map(r.rows.map(x=>[x.id,x]));
+}
+async function lockKingdom(c,id,governor){
+ const k=(await c.query("SELECT id,founder_id,governor_id,visibility,status FROM rv_kingdoms WHERE id=$1 FOR UPDATE",[id])).rows[0];
+ if(!k||k.status!=='active'||k.governor_id!==governor)throw problem(404,'kingdom_unavailable');
+ return k;
+}
+async function governorValid(c,k){
+ return (await c.query("SELECT 1 FROM rv_members WHERE kingdom_id=$1 AND user_id=$2 AND status='citizen' AND role='governor'",[k.id,k.governor_id])).rowCount>0;
+}
+async function blockedInKingdom(c,id,uid){
+ return (await c.query("SELECT 1 FROM beta_blocks b JOIN rv_kingdoms k ON k.id=$1 WHERE (b.user_id=$2 AND (b.target_id=k.founder_id OR b.target_id=k.governor_id OR EXISTS (SELECT 1 FROM rv_members m WHERE m.kingdom_id=k.id AND m.user_id=b.target_id AND m.status='citizen'))) OR (b.target_id=$2 AND (b.user_id=k.founder_id OR b.user_id=k.governor_id OR EXISTS (SELECT 1 FROM rv_members m WHERE m.kingdom_id=k.id AND m.user_id=b.user_id AND m.status='citizen'))) LIMIT 1",[id,uid])).rowCount>0;
+}
+async function checkJoin(c,id,uid){
+ if((await c.query("SELECT 1 FROM rv_members WHERE user_id=$1 AND status='citizen'",[uid])).rowCount)throw problem(409,'already_citizen');
+ if((await c.query("SELECT 1 FROM rv_members WHERE user_id=$1 AND status='departed' AND departed_at>now()-interval '24 hours' LIMIT 1",[uid])).rowCount)throw problem(409,'citizenship_cooldown');
+ if((await c.query("SELECT 1 FROM rv_members WHERE kingdom_id=$1 AND user_id=$2 AND status='suspended'",[id,uid])).rowCount)throw problem(403,'membership_unavailable');
+ const count=(await c.query("SELECT count(*)::int AS n FROM rv_members WHERE kingdom_id=$1 AND status='citizen'",[id])).rows[0].n;
+ if(count>=DEFAULTS.maxCitizens)throw problem(409,'kingdom_full');
+}
+async function applyCitizenship(pool,uid,id,input,config){
+ const nonce=applicationInput(input);if(!nonce||!validKingdom(id))throw problem(400,'invalid_application');
+ return transaction(pool,async c=>{
+  const hint=(await c.query("SELECT governor_id FROM rv_kingdoms WHERE id=$1 AND status='active' AND visibility='public'",[id])).rows[0];
+  if(!hint?.governor_id)throw problem(404,'kingdom_unavailable');
+  const accounts=await accountLocks(c,[uid,hint.governor_id]);
+  const actor=accounts.get(uid);
+  if(!actor?.eligible||!actor.signed_in||!config.ids.has(uid))throw problem(403,'account_unavailable');
+  const k=await lockKingdom(c,id,hint.governor_id);
+  if(k.visibility!=='public'||!accounts.get(k.governor_id)?.eligible||!config.ids.has(k.governor_id)||!await governorValid(c,k)||await blockedInKingdom(c,id,uid))throw problem(404,'kingdom_unavailable');
+  const previous=(await c.query('SELECT id,kingdom_id,user_id,status,created_at,decided_at FROM rv_applications WHERE id=$1',[nonce])).rows[0];
+  if(previous){if(previous.user_id!==uid||previous.kingdom_id!==k.id)throw problem(409,'nonce_conflict');return {application:previous,replayed:true}}
+  await checkJoin(c,id,uid);
+  if((await c.query("SELECT 1 FROM rv_applications WHERE kingdom_id=$1 AND user_id=$2 AND status='pending'",[id,uid])).rowCount)throw problem(409,'application_pending');
+  const own=(await c.query("SELECT count(*)::int AS n FROM rv_applications WHERE user_id=$1 AND status='pending'",[uid])).rows[0].n;
+  const queue=(await c.query("SELECT count(*)::int AS n FROM rv_applications WHERE kingdom_id=$1 AND status='pending'",[id])).rows[0].n;
+  if(own>=5||queue>=100)throw problem(429,'application_limit');
+  const application=(await c.query('INSERT INTO rv_applications(id,kingdom_id,user_id) VALUES($1,$2,$3) RETURNING id,kingdom_id,user_id,status,created_at,decided_at',[nonce,id,uid])).rows[0];
+  await c.query("INSERT INTO rv_audit(actor_id,kingdom_id,action,target) VALUES($1,$2,'citizenship_applied',$3)",[uid,id,nonce]);
+  return {application,replayed:false};
+ });
+}
+async function decideCitizenship(pool,uid,id,applicationId,input,config){
+ const action=decisionInput(input);if(!action||!validKingdom(id)||!validKingdom(applicationId))throw problem(400,'invalid_application');
+ return transaction(pool,async c=>{
+  const hint=(await c.query("SELECT a.user_id,k.governor_id FROM rv_applications a JOIN rv_kingdoms k ON k.id=a.kingdom_id WHERE a.id=$1 AND a.kingdom_id=$2 AND k.status='active'",[applicationId,id])).rows[0];
+  if(!hint||!hint.governor_id||(action==='withdraw'?hint.user_id!==uid:hint.governor_id!==uid))throw problem(404,'application_unavailable');
+  const accounts=await accountLocks(c,[uid,hint.user_id,hint.governor_id]);
+  if(!accounts.get(uid)?.eligible||!accounts.get(uid)?.signed_in||!config.ids.has(uid))throw problem(403,'account_unavailable');
+  const k=await lockKingdom(c,id,hint.governor_id);
+  if(action!=='withdraw'&&(k.governor_id!==uid||!await governorValid(c,k)))throw problem(404,'application_unavailable');
+  const a=(await c.query('SELECT id,kingdom_id,user_id,status,created_at,decided_at FROM rv_applications WHERE id=$1 AND kingdom_id=$2 FOR UPDATE',[applicationId,id])).rows[0];
+  if(!a||a.user_id!==hint.user_id)throw problem(404,'application_unavailable');
+  const status={approve:'approved',decline:'declined',withdraw:'withdrawn'}[action];
+  if(a.status===status)return {application:a,replayed:true};
+  if(a.status!=='pending')throw problem(409,'application_resolved');
+  if(action==='approve'){
+   if(!accounts.get(a.user_id)?.eligible||!config.ids.has(a.user_id)||await blockedInKingdom(c,id,a.user_id))throw problem(404,'application_unavailable');
+   await checkJoin(c,id,a.user_id);
+   await c.query("INSERT INTO rv_members(kingdom_id,user_id,status,joined_at,role) VALUES($1,$2,'citizen',now(),'citizen') ON CONFLICT (kingdom_id,user_id) DO UPDATE SET status='citizen',joined_at=now(),role='citizen' WHERE rv_members.status IN ('departed','applicant')",[id,a.user_id]);
+  }
+  const application=(await c.query('UPDATE rv_applications SET status=$2,decided_at=now(),decided_by=$3 WHERE id=$1 RETURNING id,kingdom_id,user_id,status,created_at,decided_at',[applicationId,status,uid])).rows[0];
+  await c.query('INSERT INTO rv_audit(actor_id,kingdom_id,action,target) VALUES($1,$2,$3,$4)',[uid,id,'citizenship_'+status,applicationId]);
+  return {application,replayed:false};
+ });
+}
+async function ownApplications(db,uid){
+ // Do not expose private kingdom details if visibility changed or a block was added.
+ const result=await db.query("SELECT a.id,a.kingdom_id,a.status,a.created_at,a.decided_at FROM rv_applications a WHERE a.user_id=$1 ORDER BY a.created_at DESC,a.id DESC LIMIT 50",[uid]);
+ return {applications:result.rows};
+}
+async function governorApplications(db,uid,id,config){
+ if(!validKingdom(id))throw problem(400,'invalid_application');
+ const valid=await db.query("SELECT 1 FROM rv_kingdoms k JOIN rv_members m ON m.kingdom_id=k.id AND m.user_id=k.governor_id WHERE k.id=$1 AND k.status='active' AND k.governor_id=$2 AND m.status='citizen' AND m.role='governor'",[id,uid]);
+ if(!valid.rowCount)throw problem(404,'kingdom_unavailable');
+ const q=await db.query("SELECT a.id,a.user_id,a.created_at,u.alias FROM rv_applications a JOIN beta_users u ON u.id=a.user_id WHERE a.kingdom_id=$1 AND a.status='pending' AND u.username IS NOT NULL AND u.suspended_at IS NULL AND u.account_deleted_at IS NULL AND a.user_id=ANY($2::text[]) AND NOT EXISTS (SELECT 1 FROM beta_blocks b WHERE (b.user_id=$3 AND b.target_id=a.user_id) OR (b.user_id=a.user_id AND b.target_id=$3)) ORDER BY a.created_at,a.id LIMIT 100",[id,Array.from(config.ids),uid]);
+ const visible=[];for(const row of q.rows)if(!await blockedInKingdom(db,id,row.user_id))visible.push(row);
+ return {applications:visible};
+}
 function register(app,pool,auth,config=pilotConfig()){
  const guard=(req,res,next)=>allowed(req.user,config)?next():res.status(404).json({error:'roomverse_unavailable'});
  app.get('/api/roomverse/config',auth,(req,res)=>res.json({enabled:allowed(req.user,config)}));
  app.get('/api/roomverse/me',auth,guard,async(req,res)=>res.json({kingdom:await ownKingdom(pool,req.user.id)}));
  app.get('/api/roomverse/kingdoms',auth,guard,async(req,res)=>{try{res.json(await discoverKingdoms(pool,req.user.id,req.query))}catch(e){if(e.status)return res.status(e.status).json({error:e.code});throw e}});
+
+ const handle=fn=>async(req,res)=>{try{await fn(req,res)}catch(e){if(e.status)return res.status(e.status).json({error:e.code});if(e.code==='23505')return res.status(409).json({error:'membership_conflict'});throw e}};
+ app.get('/api/roomverse/applications',auth,guard,handle(async(req,res)=>res.json(await ownApplications(pool,req.user.id))));
+ app.get('/api/roomverse/kingdoms/:id/applications',auth,guard,handle(async(req,res)=>res.json(await governorApplications(pool,req.user.id,req.params.id,config))));
+ app.post('/api/roomverse/kingdoms/:id/applications',auth,guard,handle(async(req,res)=>{const r=await applyCitizenship(pool,req.user.id,req.params.id,req.body,config);res.status(r.replayed?200:201).json({application:r.application})}));
+ app.post('/api/roomverse/kingdoms/:id/applications/:applicationId',auth,guard,handle(async(req,res)=>{const r=await decideCitizenship(pool,req.user.id,req.params.id,req.params.applicationId,req.body,config);res.json({application:r.application})}));
  app.post('/api/roomverse/kingdoms',auth,guard,async(req,res)=>{
   try{const result=await foundKingdom(pool,req.user.id,req.body);res.status(result.replayed?200:201).json({kingdom:result.kingdom})}
   catch(e){if(e.status)return res.status(e.status).json({error:e.code});if(e.code==='23505')return res.status(409).json({error:'kingdom_conflict'});throw e}
  });
 }
-module.exports={DEFAULTS,LEVELS,EMBLEMS,levelForXp,utcDay,pilotConfig,allowed,migrate,register,foundingInput,kingdomSlug,foundKingdom,ownKingdom,discoveryInput,discoverKingdoms};
+module.exports={DEFAULTS,LEVELS,EMBLEMS,levelForXp,utcDay,pilotConfig,allowed,migrate,register,foundingInput,kingdomSlug,foundKingdom,ownKingdom,discoveryInput,discoverKingdoms,applicationInput,decisionInput,applyCitizenship,decideCitizenship};

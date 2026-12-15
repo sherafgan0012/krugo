@@ -80,3 +80,21 @@ test('discovery requests bounded rows and returns a keyset cursor with no extra 
  assert.deepEqual(params,['pilot-a',null,'%',2]);
  assert.deepEqual(await rv.discoverKingdoms(db,'pilot-a',{limit:'2'}),{kingdoms:rows,nextCursor:null});
 });
+
+test('application and decision accept only the defined payload',()=>{
+ assert.equal(rv.applicationInput({nonce:nonce.toUpperCase()}),nonce);
+ for(const body of [null,[],{}, {nonce:'bad'}, {nonce,user_id:'other'}, {nonce,status:'approved'}])assert.equal(rv.applicationInput(body),null);
+ for(const action of ['approve','decline','withdraw'])assert.equal(rv.decisionInput({action}),action);
+ for(const body of [null,{}, {action:'join'}, {action:'approve',role:'governor'}])assert.equal(rv.decisionInput(body),null);
+});
+test('membership operations are gated and reject malformed input before database access',async()=>{
+ await assert.rejects(rv.applyCitizenship(null,'a',nonce,{nonce:'bad'},{}),e=>e.status===400);
+ await assert.rejects(rv.decideCitizenship(null,'a',nonce,nonce,{action:'join'},{}),e=>e.status===400);
+ const handlers=new Map(),auth=()=>{};
+ rv.register({get:(p,...h)=>handlers.set(p,h),post:(p,...h)=>handlers.set(p,h)},null,auth,rv.pilotConfig({}));
+ for(const p of ['/api/roomverse/applications','/api/roomverse/kingdoms/:id/applications','/api/roomverse/kingdoms/:id/applications/:applicationId']){
+  const [authenticate,guard]=handlers.get(p);assert.equal(authenticate,auth);let status;
+  const res={status:n=>{status=n;return res},json(){}};
+  guard({user:{id:'a',persistent:true}},res,()=>{throw Error('must not pass')});assert.equal(status,404);
+ }
+});

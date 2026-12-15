@@ -74,7 +74,8 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       }finally{await db.query('ROLLBACK');db.release()}
     });
     await t.test('ROOMVERSE enabled pilot founding, retries, permissions and room independence',async()=>{
-      const endpoint='http://127.0.0.1:18743',extra=spawn(process.execPath,['server.js'],{cwd:path.resolve(__dirname,'..'),env:{...process.env,DATABASE_URL:database,BETA_ACCESS_CODE:code,ADMIN_ACCESS_CODE:adminCode,PORT:'18743',NODE_ENV:'test',ROOMVERSE_ENABLED:'true',ROOMVERSE_PILOT_USER_IDS:a.id+','+b.id},stdio:['ignore','inherit','inherit']});
+      const D=client(),E=client(),F=client();const d=await register(D,'rv_applicant_d'),e=await register(E,'rv_applicant_e'),f=await register(F,'rv_applicant_f');
+      const endpoint='http://127.0.0.1:18743',extra=spawn(process.execPath,['server.js'],{cwd:path.resolve(__dirname,'..'),env:{...process.env,DATABASE_URL:database,BETA_ACCESS_CODE:code,ADMIN_ACCESS_CODE:adminCode,PORT:'18743',NODE_ENV:'test',ROOMVERSE_ENABLED:'true',ROOMVERSE_PILOT_USER_IDS:[a.id,b.id,d.id,e.id,f.id].join(',')},stdio:['ignore','inherit','inherit']});
       const {randomUUID}=require('node:crypto');
       const call=(who,route,body,status=200)=>who.call('/api/roomverse'+route,body,status,endpoint);
       try{
@@ -117,6 +118,49 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
         await pool.query('INSERT INTO beta_blocks(user_id,target_id) VALUES($1,$2)',[b.id,a.id]);
         try{assert.deepEqual((await call(A,'/kingdoms')).kingdoms,[])}
         finally{await pool.query('DELETE FROM beta_blocks WHERE user_id=$1 AND target_id=$2',[b.id,a.id])}
+        const applications='/kingdoms/'+publicId+'/applications',privateApplications='/kingdoms/'+kingdom.id+'/applications',id=randomUUID(),idE=randomUUID(),idF=randomUUID();
+        await call(C,applications,{nonce:randomUUID()},404);await call(D,privateApplications,{nonce:randomUUID()},404);
+        await call(A,applications,{nonce:randomUUID()},409);
+        await call(D,applications,{nonce:id,status:'approved'},400);
+        const duplicate=await Promise.all([call(D,applications,{nonce:id},[200,201]),call(D,applications,{nonce:id},[200,201])]);
+        assert.deepEqual(duplicate.map(x=>x.status).sort(),[200,201]);assert.deepEqual(duplicate[0].data,duplicate[1].data);
+        assert.equal(duplicate[0].data.application.status,'pending');
+        await call(D,applications,{nonce:randomUUID()},409);
+        assert.equal((await call(D,'/applications')).applications[0].id,id);
+        await call(D,applications,undefined,404);await call(A,applications,undefined,404);
+        assert.equal((await call(B,applications)).applications[0].id,id);
+        await call(A,applications+'/'+id,{action:'approve'},404);
+        await call(D,applications+'/'+id,{action:'approve'},404);
+        await pool.query('INSERT INTO beta_blocks(user_id,target_id) VALUES($1,$2)',[b.id,d.id]);
+        try{assert.deepEqual((await call(B,applications)).applications,[]);await call(B,applications+'/'+id,{action:'approve'},404)}
+        finally{await pool.query('DELETE FROM beta_blocks WHERE user_id=$1 AND target_id=$2',[b.id,d.id])}
+        await call(E,applications,{nonce:idE},201);
+        await call(E,applications+'/'+idE,{action:'withdraw'});await call(E,applications+'/'+idE,{action:'withdraw'});
+        await call(B,applications+'/'+idE,{action:'approve'},409);
+        const idE2=randomUUID();await call(E,applications,{nonce:idE2},201);
+        await call(B,applications+'/'+idE2,{action:'decline'});await call(B,applications+'/'+idE2,{action:'decline'});
+        await call(E,applications+'/'+idE2,{action:'withdraw'},409);
+        await call(F,applications,{nonce:idF},201);
+        // Insert synthetic historical departure without changing existing real accounts.
+        await pool.query("INSERT INTO rv_members(kingdom_id,user_id,status,departed_at) VALUES($1,$2,'departed',now())",[kingdom.id,f.id]);
+        await call(B,applications+'/'+idF,{action:'approve'},409);
+        await pool.query("UPDATE rv_members SET departed_at=now()-interval '25 hours' WHERE kingdom_id=$1 AND user_id=$2",[kingdom.id,f.id]);
+        // Force capacity to 49 using synthetic account rows; race two approvals for the final slot.
+        await pool.query("INSERT INTO beta_users(id,alias,username,token_hash,expires) SELECT 'rv-cap-'||i,'Synthetic capacity','rv_cap_'||i,md5('rv-cap-'||i)||md5('rv-cap-token-'||i),now()+interval '1 day' FROM generate_series(1,48) i");
+        await pool.query("INSERT INTO rv_members(kingdom_id,user_id,status,joined_at) SELECT $1,id,'citizen',now() FROM beta_users WHERE id LIKE 'rv-cap-%'",[publicId]);
+        const approved=await Promise.all([call(B,applications+'/'+id,{action:'approve'},[200,409]),call(B,applications+'/'+idF,{action:'approve'},[200,409])]);
+        assert.deepEqual(approved.map(x=>x.status).sort(),[200,409]);
+        const winner=approved[0].status===200?D:F,winningId=approved[0].status===200?id:idF;
+        assert.equal((await call(winner,'/me')).kingdom.id,publicId);
+        assert.equal((await call(winner,'/me')).kingdom.role,'citizen');
+        assert.equal((await call(B,applications+'/'+winningId,{action:'approve'})).application.status,'approved');
+        assert.equal((await pool.query("SELECT count(*)::int AS n FROM rv_members WHERE kingdom_id=$1 AND status='citizen'",[publicId])).rows[0].n,50);
+        assert.equal((await pool.query("SELECT count(*)::int AS n FROM rv_audit WHERE kingdom_id=$1 AND action='citizenship_approved'",[publicId])).rows[0].n,1);
+        assert.deepEqual((await call(winner,'/me')).kingdom.treasury,{gold:200,food:200,wood:200,stone:150});
+        // Remove only capacity fixture rows in the disposable test database, so later unrelated tests are unaffected.
+        await pool.query("DELETE FROM rv_members WHERE user_id LIKE 'rv-cap-%'");
+        await pool.query("DELETE FROM beta_users WHERE id LIKE 'rv-cap-%'");
+
 
       }finally{if(extra.exitCode===null&&extra.signalCode===null){await new Promise(resolve=>{extra.once('exit',resolve);extra.kill('SIGTERM')})}}
     });
