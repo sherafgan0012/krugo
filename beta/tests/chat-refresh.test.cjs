@@ -6,7 +6,7 @@ const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const path=require('node:path');
 const source=readFileSync(path.join(__dirname,'../public/app.js'),'utf8');
-const loaders=['function loadChat(','async function loadDM('].map(prefix=>{
+const loaders=['function replaceGroupChatContent(','function loadChat(','async function loadDM('].map(prefix=>{
  const line=source.split('\n').find(l=>l.startsWith(prefix));
  assert.ok(line,'missing '+prefix);return line;
 }).join('\n');
