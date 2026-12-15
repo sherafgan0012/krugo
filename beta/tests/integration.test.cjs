@@ -242,7 +242,7 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       await A.call(route(created,'delete'),{});
       assert.equal((await pool.query('SELECT cover_jpeg IS NULL AS cleared FROM beta_events WHERE id=$1',[created])).rows[0].cleared,true);
     });
-    await t.test('member-only game lobby and cooperative codebreaker',async()=>{
+    await t.test('only chess can be created through the member-only game API',async()=>{
       await B.call('/api/pilot-feedback',{rating:5,category:'experience',comment:'Fictional test feedback',synthetic:true});assert.equal((await B.call('/api/pilot-feedback')).feedback.rating,5);
       await B.call('/api/pilot-feedback',{rating:9,category:'idea',comment:'Invalid',synthetic:true},400);
       const endpoint=route(event,'game');
@@ -250,30 +250,13 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       await C.call(route(event,'scoreboard'),undefined,403);
       await C.call(route(event,'join'),{});
       await A.call(route(event,'request'),{action:'accept',target:c.id});
-      const [left,right]=await Promise.all([B.call(endpoint,{action:'create',kind:'codebreaker',mode:'invite',invited:[a.id,c.id]},[200,409]),A.call(endpoint,{action:'create',kind:'mission',mode:'open'},[200,409])]);
-      assert.deepEqual([left.status,right.status].sort(),[200,409]);
-      const first=(await B.call(endpoint)).game;
-      await A.call(endpoint,{action:'cancel'});
-      const invitedGame=(await B.call(endpoint,{action:'create',kind:'codebreaker',mode:'invite',invited:[a.id,c.id]})).game;const invitation=(await A.call(route(event,'messages'))).find(m=>m.game_invite?.id===invitedGame.id);assert.equal(invitation.kind,'game');assert.deepEqual(invitation.game_invite,{id:invitedGame.id,kind:'codebreaker',mode:'invite'});
-      assert.ok((await A.call('/api/game-notifications')).some(n=>n.kind==='game_invite'));
-      assert.ok((await C.call('/api/game-notifications')).some(n=>n.kind==='game_invite'));
-      await A.call(endpoint,{action:'join'});
-      await C.call(endpoint,{action:'decline'});
-      assert.equal((await B.call(endpoint)).game.invitations.find(p=>p.id===c.id).status,'declined');
-      await B.call(endpoint,{action:'start'},409);
-      await C.call(endpoint,{action:'join'});
-      await A.call(endpoint,{action:'start'},409);
-      await B.call(endpoint,{action:'start'});
-      await A.call(endpoint,{action:'create',kind:'mission'},409);
-      const notice=(await A.call('/api/game-notifications')).find(n=>n.kind==='game_started');assert.ok(notice);assert.equal(notice.game_kind,'codebreaker');await A.call('/api/game-notifications/read',{id:notice.notice_key});assert.ok(!(await A.call('/api/game-notifications')).some(n=>n.kind==='game_started'));
-      for(let round=1;round<=3;round++){
-        const views=await Promise.all([B,A,C].map(client=>client.call(endpoint)));
-        assert.ok(views.every(v=>v.game.round===round&&!Object.hasOwn(v.game,'puzzles')));
-        const nums=views.map(v=>Number(v.game.clue[0].match(/\d+$/)[0]));
-        const x=nums[0],y=nums[1]-x,z=nums[2]-y;
-        await A.call(endpoint,{action:'guess',answer:''+x+y+z});
-      }
-      const result=(await B.call(endpoint)).game;assert.equal(result.phase,'finished');assert.equal(result.solved,3);assert.equal(result.points,15);const scoreboard=await B.call(route(event,'scoreboard'));assert.equal(scoreboard.total.points,45);assert.equal(scoreboard.total.games,1);assert.equal(scoreboard.members.filter(m=>m.points===15).length,3);await B.call(endpoint,{action:'guess',answer:'123'},409);assert.equal((await B.call(route(event,'scoreboard'))).total.points,45);
+      for(const kind of ['impostor','mission','codebreaker','trivia'])await B.call(endpoint,{action:'create',kind},409);
+      const lobby=(await B.call(endpoint,{action:'create',kind:'chess',mode:'invite',invited:[a.id]})).game;
+      const invitation=(await A.call(route(event,'messages'))).find(m=>m.game_invite?.id===lobby.id);
+      assert.deepEqual(invitation.game_invite,{id:lobby.id,kind:'chess',mode:'invite'});
+      await C.call(endpoint,{action:'join',game_id:lobby.id},409);
+      await A.call(endpoint,{action:'join',game_id:lobby.id});
+      await B.call(endpoint,{action:'cancel',game_id:lobby.id});
       await C.call(route(event,'leave'),{});
       await C.call(endpoint,undefined,403);
     });

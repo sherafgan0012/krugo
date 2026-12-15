@@ -1682,3 +1682,6 @@ body.room-focused .lv-screen .lv-media{max-height:48%;overflow:auto;overscroll-b
 .lv-screen .lv-bottom:has(.kc-action-sheet:not([hidden])),.dm-focus .dm-bottom:has(.kc-action-sheet:not([hidden])),.club-page .cc-composer:has(.kc-action-sheet:not([hidden])){position:relative;z-index:10}
 @media(max-width:350px){.kc-composer[data-compose-scope]>.kc-row{gap:4px}.kc-composer[data-compose-scope]>.kc-row>.kc-input>.kc-emoji-btn{flex-basis:32px;width:32px;min-width:32px}}
 @media(prefers-reduced-motion:reduce){.kc-composer[data-compose-scope]>.kc-row>.kc-plus>svg{transition:none}}
+
+/* Chess-only arena: the single game card retains a useful width. */
+.ga-page .ga-grid{grid-template-columns:minmax(0,420px);justify-content:start}.ga-page .ga-grid .ga-card{width:100%}
