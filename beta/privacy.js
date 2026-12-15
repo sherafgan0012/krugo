@@ -59,6 +59,7 @@ function register(app,pool,auth){
  roomverse_memberships:'SELECT kingdom_id,status,role,profession,joined_at,departed_at,reputation FROM rv_members WHERE user_id=$1',
  roomverse_applications:'SELECT id,kingdom_id,status,created_at,decided_at FROM rv_applications WHERE user_id=$1',
  roomverse_invitations:'SELECT id,kingdom_id,status,created_at,decided_at,inviter_id=$1 AS sent_by_me FROM rv_invitations WHERE user_id=$1 OR inviter_id=$1',
+ roomverse_actions:'SELECT id,kingdom_id,day_utc,action_type,resource,amount,xp,created_at FROM rv_actions WHERE user_id=$1 ORDER BY created_at,id',
  roomverse_foundations:'SELECT id,name,description,visibility,language,emblem,created_at FROM rv_kingdoms WHERE founder_id=$1',
  blocked:'SELECT target_id FROM beta_blocks WHERE user_id=$1'
  };let data={exported_at:new Date().toISOString(),scope:'Own account data and selected relationship records. No passwords, session secrets, recovery codes, other users’ private messages or restricted moderation records.'};for(const [k,sql] of Object.entries(queries))data[k]=(await c.query(sql,[id])).rows;await c.query('COMMIT');res.json(data)}catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}});
