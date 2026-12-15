@@ -18,3 +18,10 @@ Latest code candidate f89ea33 (run 49517436514): native integration job passed, 
 - Previous gathering candidate f89ea33 / run 49517436514: integration and layout both passed.
 - Profession domain 20/20, UI 8/8, composer 8/8 callbacks passed in supplemental harness. Two new composer race tests and two new profession rule tests; expanded responsive fixture.
 - Native profession run 49518994838 integration passed; cross-kingdom profession run 49519083336 integration passed including matching +15 reward, nonce, cooldown, transfer, own export. Layout jobs in progress when checked. Combined candidate ae2928ed6f5a37403a6bc39de3705f5f92f40fa4 checks pending at handoff.
+
+## Construction verification
+- Previous combined candidate ae2928e, run https://github.com/sherafgan0012/krugo/actions/runs/49519177975: integration + layout successful.
+- Supplemental domain 22/22 and ROOMVERSE UI 9/9 callbacks passed; new building input/affordability/role and plot tests. Syntax parsing passed for changed JS and test scripts.
+- Base construction code 6f3e048, run https://github.com/sherafgan0012/krugo/actions/runs/49519895490: native integration passed, including duplicate nonce, invalid pricing/role, concurrent queue, early completion rejection, simultaneous member completion, XP and ledger reconciliation. Layout pending.
+- Progress candidate f960523, run https://github.com/sherafgan0012/krugo/actions/runs/49519962000: native integration passed, layout pending.
+- Export/progress assertions candidate a94a83d, run 49520068771: in progress. Latest code candidate 77a54d59611095d30abc1d3d2325974fa19119b6, run https://github.com/sherafgan0012/krugo/actions/runs/49520179812: queued at last check. Latest browser fixtures include construction retry, disabled early completion, refresh, completion, balance and progress. No manual screenshots inspected.
