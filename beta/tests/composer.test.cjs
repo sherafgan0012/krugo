@@ -17,8 +17,9 @@ test('sheet height is capped and hidden sheets are unchanged',()=>{assert.equal(
 function shares(){
  const list={hidden:true,dataset:{},isConnected:true,innerHTML:''},pending=[];
  const api=()=>new Promise((resolve,reject)=>pending.push({resolve,reject}));
- const fn=new Function('api','let me={id:"u"},upcomingRooms=[],upcomingOwner=null,lang="en",events=[];const t=a=>a,esc=String,shareIdValid=()=>true,liveIsActive=()=>true,liveTopic=x=>x;'+line('async function composeShareChoices(')+';return composeShareChoices')(api);
- return {list,pending,call:()=>fn({querySelector:()=>list},'scheduled')};
+ const env=new Function('api','let me={id:"u"},eventRefreshSession=0,seq=0,upcomingRooms=[],upcomingOwner=null,lang="en",events=[];const t=a=>a,esc=String,shareIdValid=()=>true,liveIsActive=()=>true,liveTopic=x=>x;'+line('async function composeShareChoices(')+';'+line('function closeComposePanels(')+';return {composeShareChoices,closeComposePanels,login:()=>{eventRefreshSession++},navigate:()=>{seq++}}')(api);
+ const node={querySelector:s=>s==='[data-compose-shares]'?list:null,querySelectorAll:()=>[]};
+ return {list,pending,call:()=>env.composeShareChoices(node,'scheduled'),close:()=>env.closeComposePanels(node),login:env.login,navigate:env.navigate};
 }
 const room=title=>({id:title,title,starts_at:'2099-01-01T10:00:00Z'});
 test('reopened invitation list ignores an older successful request',async()=>{
@@ -35,3 +36,6 @@ test('latest invitation error is still surfaced',async()=>{
  const h=shares();const call=h.call();h.pending[0].reject(Error('offline'));await call;
  assert.ok(h.list.innerHTML.includes('Could not'));
 });
+
+test('closing the entire action sheet invalidates pending invitation list and clears old content',async()=>{const h=shares();const old=h.call();h.close();const fresh=h.call();h.pending[1].resolve([room('new')]);await fresh;h.pending[0].resolve([room('old')]);await old;assert.ok(h.list.innerHTML.includes('new'));assert.ok(!h.list.innerHTML.includes('old'))});
+test('scheduled invitation response cannot cross same-account login or navigation',async()=>{for(const change of ['login','navigate']){const h=shares();const request=h.call();h[change]();const before=h.list.innerHTML;h.pending[0].resolve([room('stale')]);await request;assert.equal(h.list.innerHTML,before)}});
