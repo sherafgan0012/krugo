@@ -11,7 +11,8 @@ test('playtest defaults and XP boundaries',()=>{
 test('UTC calendar boundary is independent of offset',()=>{
  assert.equal(rv.utcDay('2026-12-15T00:01:00+03:00'),'2026-12-14');
  assert.equal(rv.utcDay('2026-12-14T23:59:00-03:00'),'2026-12-15');
- assert.throws(()=>rv.utcDay('invalid'),RangeError);
+ assert.equal(rv.utcDay(0),'1970-01-01');
+ for(const value of [null,false,true,undefined,[],{},{valueOf:()=>0},NaN,Infinity,'invalid','',new Date(NaN)])assert.throws(()=>rv.utcDay(value),RangeError);
 });
 test('flag fails closed; explicit persistent-account allowlist is required',()=>{
  const user={id:'pilot-a',persistent:true};
@@ -113,3 +114,6 @@ test('invitation targets and responses are constrained to the approved API field
  assert.equal(rv.invitationDecision({action:'accept',userId:'other'}),null);
  await assert.rejects(rv.sendInvitation(null,'pilot-b',nonce,{target:'pilot-b',nonce},{}),e=>e.status===400);
 });
+
+test('ledger limits and cursors are bounded and strictly typed',()=>{assert.deepEqual(rv.ledgerInput({}),{limit:20,after:null});assert.deepEqual(rv.ledgerInput({limit:'50',after:nonce}),{limit:50,after:nonce});for(const q of [null,[],{limit:'0'},{limit:'51'},{limit:['2']},{after:'bad'},{owner:'other'}])assert.equal(rv.ledgerInput(q),null)});
+test('ledger membership and cursor are checked before returning paginated data',async()=>{const entries=[{id:'one'},{id:'two'}];const db={query:async(sql,args)=>{assert.ok(sql.includes("m.status='citizen'"));assert.ok(sql.includes('anchor.kingdom_id=k.id'));assert.deepEqual(args,['pilot-a',nonce,null,2]);return {rows:[{valid_cursor:true,entries}]}}};assert.deepEqual(await rv.ownLedger(db,'pilot-a',nonce,{limit:'1'}),{entries:[entries[0]],nextCursor:'one'});await assert.rejects(rv.ownLedger({query:async()=>({rows:[]})},'pilot-a',nonce,{}),e=>e.status===404);await assert.rejects(rv.ownLedger({query:async()=>({rows:[{valid_cursor:false,entries:[]}]})},'pilot-a',nonce,{after:nonce}),e=>e.status===400)});
