@@ -71,3 +71,13 @@ Updated 15 December 2026. Working branch: development/roomverse-krugo. This is a
 |---|---|---|
 | A.11 Citizen professions | Implemented | Four occupations, account-level 168-hour cooldown, server-side +5 bonus, nonce retries, current profession and reputation, RU/EN selection and confirmation. Domain 20/20 and UI 8/8 supplemental callbacks passed. Native integration run 49519083336 passed including transfer between kingdoms; exact browser verification pending. |
 | B.CH.10 Composer invitation submenu | Implemented | Closing tools invalidates and clears invitation list; navigation and same-account session guards. Composer 8/8 supplemental callbacks passed. Latest native checks pending. |
+
+## Construction milestone
+| Component | Status | Evidence / remaining work |
+|---|---|---|
+| A.08 Plot occupancy | Implemented | Server building records bind to real saved plots via foreign key; dashboard renders individual building glyphs and occupancy/completion status. |
+| A.09 Building catalog | Implemented | Five server-priced buildings, governor-only start, one queue per kingdom, unique slot/kind, explicit confirmation, costs and insufficient-resource feedback, bilingual cards. Native construction integration passed; latest responsive candidate pending. |
+| A.09 Construction timing | Implemented | Ten-minute server clock, member-triggered completion, readiness and server-derived progress refreshed on opening/manual refresh; +20 XP exactly once. No automatic timer/production simulation promised. |
+| A.10 Treasury | Implemented | Construction costs debit wood/stone atomically with immutable ledger entries, retry protected. Native ledger reconciliation passed. |
+| A.10 Passive production | Not implemented | Build production starts next UTC day after completion in next milestone; market trade and town hall governance remain unavailable. |
+| Privacy export | Implemented | Own initiated construction history excludes nonce and other members' records. Latest exact-candidate verification pending. |
