@@ -213,6 +213,7 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
         await call(E,newPath+'/'+newApplication,{action:'approve'});
         assert.equal((await call(loser,'/applications')).applications.find(a=>a.id===losingApplication).status,'withdrawn');
         assert.equal((await call(loser,'/me')).kingdom.id,newRealm.id);
+        const transferProfession=await call(E,'/kingdoms/'+newRealm.id+'/profession',{profession:'farmer',nonce:randomUUID()},201);
         const departureNonce=randomUUID();
         await call(E,'/kingdoms/'+newRealm.id+'/leave',{confirm:false,nonce:departureNonce},400);
         await call(A,'/kingdoms/'+newRealm.id+'/leave',{confirm:true,nonce:randomUUID()},404);
@@ -222,6 +223,14 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
         assert.equal((await call(loser,'/me')).kingdom.role,'governor');
         assert.equal((await pool.query('SELECT governor_id FROM rv_kingdoms WHERE id=$1',[newRealm.id])).rows[0].governor_id,loserId);
         await call(E,applications,{nonce:randomUUID()},409);
+        // Synthetic fixture only: age the departure, not the profession, to test cross-realm cooldown.
+        await pool.query("UPDATE rv_members SET departed_at=now()-interval '25 hours' WHERE kingdom_id=$1 AND user_id=$2",[newRealm.id,e.id]);
+        const transferred=(await call(E,'/kingdoms',{name:'Fictional second home',visibility:'invite',language:'en',emblem:'oak',nonce:randomUUID()},201)).kingdom;
+        assert.equal(transferred.profession,'farmer');assert.equal(transferred.profession_can_change,false);assert.equal(transferred.profession_changed_at,transferProfession.result.changed_at);
+        await call(E,'/kingdoms/'+transferred.id+'/profession',{profession:'merchant',nonce:randomUUID()},409);
+        assert.equal((await pool.query('SELECT profession FROM rv_members WHERE kingdom_id=$1 AND user_id=$2',[transferred.id,e.id])).rows[0].profession,'farmer');
+        const ownProfession=(await E.call('/api/account/export')).roomverse_profession;
+        assert.equal(ownProfession.length,1);assert.equal(ownProfession[0].profession,'farmer');
         const exportData=await loser.call('/api/account/export');
         assert.ok(exportData.roomverse_memberships.some(m=>m.kingdom_id===newRealm.id&&m.role==='governor'));
         assert.ok(exportData.roomverse_applications.some(a=>a.id===newApplication&&a.status==='approved'));
