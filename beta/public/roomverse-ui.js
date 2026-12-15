@@ -13,7 +13,7 @@ function rvEnsure(){
 const rvCurrent=s=>!!s&&rvState===s&&me?.id===s.owner;
 const rvOnPage=()=>tab==='profile'&&profileSection==='roomverse';
 function rvGlyph(path){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>'}
-function rvShield(emblem){const preset=rvEmblems[emblem]||rvEmblems.oak;return '<span class="rv-shield">'+rvGlyph(preset[2])+'</span>'}
+function rvShield(emblem){const preset=Object.hasOwn(rvEmblems,emblem)?rvEmblems[emblem]:rvEmblems.oak;return '<span class="rv-shield">'+rvGlyph(preset[2])+'</span>'}
 function rvRoomSlot(e){return e?.live_topic&&e.host&&e.joined?'<div data-rv-slot="room" data-rv-room="'+esc(e.id)+'" hidden></div>':''}
 function rvPaintEntries(){
  const enabled=rvState?.access===true&&rvState.owner===me?.id;
@@ -42,6 +42,11 @@ function rvError(code){
  const labels={invalid_kingdom:['Check your kingdom name, description and options.','Проверьте название, описание и настройки королевства.'],room_host_required:['The room is no longer available for linking. Uncheck the room option and try again.','Комната недоступна для привязки. Снимите отметку привязки и повторите.'],room_already_linked:['This room already has a linked kingdom.','У комнаты уже есть королевство.'],already_citizen:['You already belong to a kingdom. Refresh your kingdom.','Вы уже состоите в королевстве. Обновите данные.'],citizenship_cooldown:['Please wait 24 hours after leaving your previous kingdom.','После выхода из королевства подождите 24 часа.'],roomverse_unavailable:['The private pilot is unavailable.','Закрытый тест недоступен.'],account_unavailable:['Sign in again to continue.','Войдите снова, чтобы продолжить.'],nonce_conflict:['This request has changed. Refresh your kingdom before retrying.','Запрос изменился. Обновите данные королевства.'],kingdom_conflict:['Your kingdom state changed. Refresh and try again.','Данные королевства изменились. Обновите и повторите.'],kingdom_full:['This kingdom is full.','Королевство заполнено.'],application_pending:['Your application is already pending. Refresh the list.','Заявка уже на рассмотрении. Обновите список.'],application_resolved:['The application has already been resolved.','Решение по заявке уже принято.'],application_unavailable:['The application is unavailable.','Заявка недоступна.'],membership_unavailable:['The membership is unavailable.','Гражданство недоступно.'],kingdom_unavailable:['The kingdom is unavailable.','Королевство недоступно.'],application_limit:['Too many pending applications.','Слишком много заявок.'],invitation_pending:['An invitation is already pending. Refresh the list.','Приглашение уже отправлено. Обновите список.'],invitation_resolved:['The invitation has already been resolved.','Решение по приглашению уже принято.'],invitation_unavailable:['The invitation is unavailable.','Приглашение недоступно.'],invitation_limit:['Too many pending invitations.','Слишком много приглашений.']};
  const pair=labels[code]||['Could not complete the request. Check your connection and try again.','Не удалось выполнить запрос. Проверьте соединение и повторите.'];return t(pair[0],pair[1]);
 }
+// Original landscape schematic: preview, not persisted territory or constructed buildings.
+function rvTerrainPreview(){
+ const features=[['Forest','Лес','A future site for wood production.','Будущее место добычи древесины.'],['Meadow','Луг','A future site for farming.','Будущее место земледелия.'],['Mountain','Гора','A future site for stone extraction.','Будущее место добычи камня.'],['Settlement plots','Участки','Construction is not yet available.','Строительство пока недоступно.']];
+ return '<section class="rv-terrain"><div class="rv-terrain-heading"><h2>'+t('Settlement landscape','Ландшафт поселения')+'</h2><small>'+t('PREVIEW','ПРЕДПРОСМОТР')+'</small></div><svg class="rv-landscape" viewBox="0 0 640 320" aria-hidden="true" focusable="false"><rect width="640" height="320" rx="18" fill="#c6d9a8"/><path d="M0 130 82 66 158 103 221 30 314 100 380 55 475 110 640 48V0H0Z" fill="#8da8a0"/><path d="M0 130 82 66 158 103 221 30 314 100 380 55 475 110 640 48" fill="none" stroke="#667f79" stroke-width="4"/><path d="m190 57 31-27 34 36-32-12-14 10zM350 76l30-21 25 20-25-9z" fill="#f3f5e8"/><path d="M0 200Q130 125 270 177T640 142V320H0Z" fill="#96b96d"/><path d="M500 0C460 80 550 114 490 170S380 243 445 320" fill="none" stroke="#ebecd0" stroke-width="35"/><path d="M500 0C460 80 550 114 490 170S380 243 445 320" fill="none" stroke="#66a5b7" stroke-width="24"/><path d="M0 270Q160 219 289 239T640 240" stroke="#d4b77a" stroke-width="15" stroke-linecap="round" fill="none"/><g fill="#386749" stroke="#274c36" stroke-width="2"><path d="m39 107-16 32h10l-17 26h46l-17-26h10z"/><path d="m91 126-17 34h10l-16 25h46l-17-25h10z"/><path d="m144 91-18 33h11l-18 27h50l-17-27h10z"/><path d="m58 180-15 29h9l-15 24h43l-15-24h9z"/><path d="m165 155-16 31h9l-17 26h48l-17-26h9z"/></g><g stroke="#826c42" stroke-width="2" fill="#e1cf9e" stroke-dasharray="6 4"><path d="m219 151 73-25 64 25-73 26z"/><path d="m297 184 73-25 63 25-73 26z"/><path d="m195 202 73-25 64 25-73 26z"/></g><g fill="#e5cb72"><circle cx="564" cy="197" r="5"/><circle cx="582" cy="179" r="4"/><circle cx="603" cy="207" r="5"/><circle cx="551" cy="218" r="3"/></g></svg><p class="rv-note">'+t('Illustrative terrain only. Your actual level and treasury are shown separately; territorial ownership and construction are not available yet.','Иллюстрация местности. Текущий уровень и казна показаны отдельно; владение территорией и строительство пока недоступны.')+'</p><div class="rv-terrain-options">'+features.map(([en,ru,descEn,descRu])=>'<details><summary>'+t(en,ru)+'</summary><p>'+t(descEn,descRu)+'</p></details>').join('')+'</div></section>';
+}
 function rvPageContent(){
  const s=rvState;
  const back='<button type="button" class="rv-back" data-rv-back>‹ '+t(s?.room?'Back to room':'Back to profile',s?.room?'Назад в комнату':'Назад в профиль')+'</button>';
@@ -56,7 +61,7 @@ function rvPageContent(){
   const title='<div class="rv-hero">'+rvShield(k.emblem)+'<div><small>'+t(stage[1],stage[2])+' · '+t(k.role==='governor'?'Governor':'Citizen',k.role==='governor'?'Губернатор':'Гражданин')+'</small><h1 data-rv-name>'+esc(k.name)+'</h1>'+(k.description?'<p>'+esc(k.description)+'</p>':'')+'</div></div>';
   const progress='<section class="rv-progress"><div><b>'+t('Civilization level','Уровень цивилизации')+' '+level+'</b><small>'+xp+' XP'+(next?' / '+next[0]+' XP':'')+'</small></div><progress aria-label="'+t('Civilization progression','Развитие цивилизации')+'" max="'+(next?next[0]-stage[0]:1)+'" value="'+(next?Math.min(next[0]-stage[0],Math.max(0,xp-stage[0])):1)+'"></progress></section>';
   const treasury='<h2>'+t('Treasury','Казна')+'</h2><div class="rv-treasury">'+Object.entries(rvResources).map(([id,[en,ru,icon]])=>'<div class="rv-resource" data-rv-resource="'+id+'"><span class="rv-resource-icon rv-'+id+'">'+rvGlyph(icon)+'</span><div><small>'+t(en,ru)+'</small><b>'+Math.max(0,Number(k.treasury?.[id])||0).toLocaleString(lang==='ru'?'ru-RU':'en-GB')+'</b></div></div>').join('')+'</div>';
-  return frame(title+progress+treasury+rvMembershipNav(s)+'<p class="rv-note">'+t('Your kingdom and starting treasury are saved independently of live rooms. Gathering and construction are not available in this milestone.','Королевство и начальная казна сохраняются независимо от эфиров. Сбор ресурсов и строительство пока недоступны.')+'</p><button type="button" class="rv-refresh" data-rv-refresh>'+t('Refresh kingdom','Обновить королевство')+'</button>');
+  return frame(title+rvTerrainPreview()+progress+treasury+rvMembershipNav(s)+'<p class="rv-note">'+t('Your kingdom and starting treasury are saved independently of live rooms. Gathering and construction are not available in this milestone.','Королевство и начальная казна сохраняются независимо от эфиров. Сбор ресурсов и строительство пока недоступны.')+'</p><button type="button" class="rv-refresh" data-rv-refresh>'+t('Refresh kingdom','Обновить королевство')+'</button>');
  }
  const d=s.draft,locked=s.submitting;
  const options=(values,current)=>values.map(([id,en,ru])=>'<option value="'+id+'" '+(current===id?'selected':'')+'>'+t(en,ru)+'</option>').join('');
@@ -69,19 +74,21 @@ async function rvLoad(s){
  if(!rvCurrent(s)||s.access!==true||s.loadBusy||s.submitting)return;
  s.loadBusy=true;s.status='loading';s.error='';rvPaint();
  try{const result=await api('/roomverse/me');if(rvCurrent(s)){s.kingdom=result?.kingdom||null;s.status='ready';rvPaint()}}
- catch(e){if(rvCurrent(s)){s.status='error';s.error=e.message;rvPaint()}}
+ catch(e){if(rvCurrent(s)){if(rvAccessDenied(s,e))rvPaintEntries();else{s.status='error';s.error=e.message}rvPaint()}}
  finally{s.loadBusy=false}
 }
+function rvSetRoom(s,room){const next=room||null;if(s.room!==next||!next)s.draft.attach=false;s.room=next}
+function rvAccessDenied(s,e){if(e?.status!==401&&!(e?.status===404&&e.message==='roomverse_unavailable'))return false;s.access=false;s.kingdom=null;s.attempt=null;s.membershipPanel=null;s.applicationNonces?.clear();s.invitationNonces?.clear();s.draft.attach=false;s.status='idle';s.error='';return true}
 function rvOpen(room){
  const s=rvEnsure();if(!s||s.access!==true)return;
  const e=room?get(room):null;if(room&&(!e?.joined||!e.host||!e.live_topic))return;
- s.room=room||null;s.membershipPanel=null;if(!room)s.draft.attach=false;
+ rvSetRoom(s,room);s.membershipPanel=null;
  s.status='loading';s.error='';document.querySelector('.overlay')?.remove();
  tab='profile';profileSection='roomverse';active=null;person=null;render();window.scrollTo(0,0);
 }
 function rvBack(){
  const s=rvState,room=s?.room;
- if(s){s.room=null;s.membershipPanel=null}
+ if(s){rvSetRoom(s,null);s.membershipPanel=null}
  if(room&&get(room)?.joined){chat(room);return}
  tab='profile';profileSection='home';active=null;person=null;render();
 }
@@ -100,7 +107,7 @@ async function rvSubmit(form){
  try{payload=rvPayload(s,()=>crypto.randomUUID())}catch{s.error='network';rvPaint();return}
  s.submitting=true;s.error='';rvPaint();
  try{const data=await api('/roomverse/kingdoms',payload);if(rvCurrent(s)){s.kingdom=data.kingdom;s.status='ready';s.attempt=null;s.draft.attach=false}}
- catch(e){if(rvCurrent(s)){s.error=e.message;s.status='ready'}}
+ catch(e){if(rvCurrent(s)){if(rvAccessDenied(s,e))rvPaintEntries();else{s.error=e.message;s.status='ready'}}}
  finally{if(rvCurrent(s)){s.submitting=false;rvPaint()}}
 }
 document.addEventListener('input',ev=>{const f=ev.target.closest('#rv-found');if(f&&rvState&&!rvState.submitting)rvRead(f,rvState)});
@@ -158,7 +165,7 @@ async function rvMembersFetch(s,p,append=false){
    const data=await api(p.view==='queue'?'/roomverse/kingdoms/'+encodeURIComponent(s.kingdom.id)+'/applications':'/roomverse/applications');
    if(rvMemberCurrent(s,p))p.applications=data.applications||[];
   }
- }catch(e){if(rvMemberCurrent(s,p))p.error=e.message}
+ }catch(e){if(rvMemberCurrent(s,p)){if(rvAccessDenied(s,e)){rvPaintEntries();rvPaint()}else p.error=e.message}}
  finally{p.busy=false;if(rvMemberCurrent(s,p))rvPaint()}
 }
 function rvMembersView(view){
@@ -185,7 +192,7 @@ async function rvMembersAction(action,id){
  }
  p.busy=true;p.error='';rvPaint();
  try{await api(url,body);if(action==='apply')s.applicationNonces.delete(id);p.busy=false;if(rvMemberCurrent(s,p)){if(action==='leave'){s.membershipPanel=null;s.kingdom=null;await rvLoad(s)}else await rvMembersFetch(s,p)}}
- catch(e){p.busy=false;if(rvMemberCurrent(s,p)){p.error=e.message;rvPaint()}}
+ catch(e){p.busy=false;if(rvMemberCurrent(s,p)){if(rvAccessDenied(s,e))rvPaintEntries();else p.error=e.message;rvPaint()}}
 }
 document.addEventListener('click',ev=>{
  const b=ev.target.closest('[data-rv-members-view],[data-rv-members-action],[data-rv-members-refresh],[data-rv-members-more]');if(!b)return;
@@ -208,9 +215,9 @@ function rvInvitesHTML(s,p){
  return '<div class="rv-members-nav"><button type="button" data-rv-members-view="home">'+t('Back to kingdom','Назад в королевство')+'</button><button type="button" data-rv-members-refresh '+(p.busy?'disabled':'')+'>'+t('Refresh','Обновить')+'</button></div><h1>'+title+'</h1><p class="rv-note">'+description+'</p>'+(p.error?'<p role="alert" class="error">'+esc(rvError(p.error))+'</p>':'')+(p.busy?'<p role="status">'+t('Updating…','Обновление…')+'</p>':'')+'<div class="rv-members-list">'+(rows||(!p.busy&&!p.error?'<p class="rv-notice">'+t(send?'No eligible connections.':'No pending invitations.',send?'Нет подходящих контактов.':'Нет приглашений.')+'</p>':''))+'</div>';
 }
 async function rvInvitesAction(s,p,action,id){
- let url,body;
+ let url,body,inviteKey;
  if(action==='invite'&&p.view==='invite-send'&&s.kingdom?.role==='governor'&&p.invitations.some(i=>i.id===id&&!i.invitation_id)){
-  s.invitationNonces??=new Map();const key=s.kingdom.id+':'+id;let nonce=s.invitationNonces.get(key);
+  s.invitationNonces??=new Map();const key=inviteKey=s.kingdom.id+':'+id;let nonce=s.invitationNonces.get(key);
   if(!nonce){try{nonce=crypto.randomUUID()}catch{p.error='network';rvPaint();return}s.invitationNonces.set(key,nonce)}
   url='/roomverse/kingdoms/'+encodeURIComponent(s.kingdom.id)+'/invitations';body={target:id,nonce};
  }else if(action==='revoke-invite'&&p.view==='invite-send'&&s.kingdom?.role==='governor'&&p.invitations.some(i=>i.invitation_id===id)){
@@ -222,8 +229,8 @@ async function rvInvitesAction(s,p,action,id){
  p.busy=true;p.error='';rvPaint();
  try{
   await api(url,body);
-  if(action==='invite')s.invitationNonces.delete(s.kingdom.id+':'+id);
+  if(action==='invite')s.invitationNonces.delete(inviteKey);
   p.busy=false;
   if(rvMemberCurrent(s,p)){if(action==='accept-invite'){s.membershipPanel=null;await rvLoad(s)}else await rvMembersFetch(s,p)}
- }catch(e){p.busy=false;if(rvMemberCurrent(s,p)){p.error=e.message;rvPaint()}}
+ }catch(e){p.busy=false;if(rvMemberCurrent(s,p)){if(rvAccessDenied(s,e))rvPaintEntries();else p.error=e.message;rvPaint()}}
 }
