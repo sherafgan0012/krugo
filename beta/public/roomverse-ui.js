@@ -178,7 +178,7 @@ function rvGatherHTML(s,p){
 async function rvGatherAction(s,p,action,id){
  if(p.view!=='gather'||!s.kingdom||!Object.hasOwn(rvGatherProfessions,id))return;
  if(action==='gather-select'){p.selected=id;p.error='';rvPaint();return}
- if(action!=='gather-confirm'||p.selected!==id||rvGatherRemaining(s.kingdom)===0)return;
+ if(action!=='gather-confirm'||p.selected!==id||!(rvGatherRemaining(s.kingdom)>0))return;
  const kingdomId=s.kingdom.id,key=kingdomId+':'+id;s.gatherNonces??=new Map();
  let nonce=s.gatherNonces.get(key);
  if(!nonce){try{nonce=crypto.randomUUID()}catch{p.error='network';rvPaint();return}s.gatherNonces.set(key,nonce)}
@@ -189,7 +189,7 @@ async function rvGatherAction(s,p,action,id){
   s.gatherNonces.delete(key);
   if(rvMemberCurrent(s,p)){s.kingdom=data.kingdom;p.receipt=data.result;p.selected=null}
  }catch(e){if(rvMemberCurrent(s,p)){if(rvAccessDenied(s,e))rvPaintEntries();else p.error=e.message}}
- finally{p.busy=false;if(rvCurrent(s)&&rvOnPage())rvPaint()}
+ finally{p.busy=false;if(rvMemberCurrent(s,p)||rvCurrent(s)&&rvOnPage()&&s.access===false)rvPaint()}
 }
 function rvLedgerHTML(p){
  const rows=p.entries.map(e=>{const label=Object.hasOwn(rvResources,e.resource)?rvResources[e.resource]:null,reason=e.reason==='founding'?t('Founding grant','Начальный капитал'):e.reason==='gathering'?t('Gathering','Сбор ресурсов'):e.reason;const time=new Date(e.created_at);return '<article class="rv-ledger-row"><div><b>'+esc(label?t(label[0],label[1]):t('Resource','Ресурс'))+'</b><small>'+esc(reason||'')+' · '+esc(Number.isFinite(time.getTime())?time.toLocaleString(lang==='ru'?'ru-RU':'en-GB'):'')+'</small></div><strong class="'+(e.delta<0?'rv-debit':'rv-credit')+'">'+(e.delta>0?'+':'')+esc(String(e.delta))+'</strong></article>'}).join('');
