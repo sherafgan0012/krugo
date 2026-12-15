@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const src=fs.readFileSync(path.join(__dirname,'../public/roomverse-ui.js'),'utf8');
-const env=new Function('document',src+';return {rvPayload,rvError,rvShield,rvResources,rvEmblems,rvPageContent,setState:s=>{rvState=s}}')({addEventListener(){}});
+const env=new Function('document',src+';return {rvPayload,rvError,rvShield,rvResources,rvEmblems,rvPageContent,rvSetRoom,rvAccessDenied,rvTerrainPreview,setState:s=>{rvState=s}}')({addEventListener(){}});
 test('retries reuse the request nonce; a changed identity or room uses a new nonce',()=>{
  let next=0;const uuid=()=>String(++next),s={draft:{name:'Forest',description:'',visibility:'invite',language:'ru',emblem:'oak',attach:false},room:'room-a',attempt:null};
  const p=env.rvPayload(s,uuid);assert.equal(p.nonce,'1');assert.equal(p.eventId,null);assert.deepEqual(env.rvPayload(s,uuid),p);assert.equal(next,1);
@@ -17,3 +17,8 @@ test('only vetted emblem presets and known resources are rendered',()=>{
  assert.equal(env.rvShield('invalid'),env.rvShield('oak'));
  assert.ok(!env.rvShield('<img src=x>').includes('<img'));
 });
+
+test('founding room consent is cleared on navigation to a different room',()=>{const s={room:'a',draft:{attach:true}};env.rvSetRoom(s,'a');assert.equal(s.draft.attach,true);env.rvSetRoom(s,'b');assert.equal(s.draft.attach,false);s.draft.attach=true;env.rvSetRoom(s,null);assert.equal(s.draft.attach,false)});
+test('pilot revocation clears cached membership without treating ordinary unavailable kingdom as revoked',()=>{for(const e of [{status:401},{status:404,message:'roomverse_unavailable'},{status:404,message:'kingdom_unavailable'},{status:503}]){const s={access:true,kingdom:{name:'private'},attempt:{},membershipPanel:{},applicationNonces:new Map([['x','y']]),invitationNonces:new Map([['x','y']]),draft:{attach:true}};const denied=e.status===401||e.message==='roomverse_unavailable';assert.equal(env.rvAccessDenied(s,e),denied);assert.equal(s.kingdom===null,denied);assert.equal(s.applicationNonces.size,denied?0:1);assert.equal(s.invitationNonces.size,denied?0:1)}});
+test('unknown prototype emblem names fall back to a safe preset',()=>{assert.equal(env.rvShield('constructor'),env.rvShield('oak'));assert.equal(env.rvShield('__proto__'),env.rvShield('oak'))});
+test('terrain is a labeled illustrative preview with four native disclosure controls',()=>{const view=new Function('document','t',src+';return rvTerrainPreview()')({addEventListener(){}},a=>a);assert.ok(view.includes('PREVIEW'));assert.ok(view.includes('Illustrative terrain only'));assert.equal((view.match(/<details>/g)||[]).length,4);assert.ok(!view.includes('data-rv-members-action'))});
