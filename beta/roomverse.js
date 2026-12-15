@@ -630,6 +630,7 @@ async function startBuilding(pool,uid,id,body){
   await c.query("INSERT INTO rv_buildings(id,kingdom_id,slot,kind,builder_id,nonce,build_started_at,ready_at) SELECT $1,$2,$3,$4,$5,$6,ts,ts+($7::int*interval '1 minute') FROM (SELECT clock_timestamp() AS ts) t",[buildingId,id,slot,kind,uid,nonce,DEFAULTS.constructionMinutes]);
   await c.query('UPDATE rv_resources SET wood=wood-$2,stone=stone-$3,version=version+1 WHERE kingdom_id=$1',[id,costs.wood||0,costs.stone||0]);
   for(const [resource,cost] of Object.entries(costs))await c.query("INSERT INTO rv_ledger(id,kingdom_id,resource,delta,reason,operation_id) VALUES($1,$2,$3,$4,'construction',$5)",[randomUUID(),id,resource,-cost,buildingId]);
+  await c.query('UPDATE rv_kingdoms SET version=version+1,updated_at=now() WHERE id=$1',[id]);
   await c.query("INSERT INTO rv_audit(kingdom_id,actor_id,action,target) VALUES($1,$2,'construction_started',$3)",[id,uid,buildingId]);
   return {building_id:buildingId,kingdom:await ownKingdom(c,uid,id),replayed:false};
  });
