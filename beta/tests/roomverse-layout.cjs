@@ -21,12 +21,13 @@ const server=createServer(async(req,res)=>{const u=new URL(req.url,'http://local
  for(const width of [320,393,768,1280])for(const language of ['ru','en'])for(const palette of ['orange','cream','premium']){
   const context=await browser.newContext({viewport:{width,height:800},isMobile:width<500,hasTouch:width<500,deviceScaleFactor:width<500?2:1,serviceWorkers:'block',reducedMotion:'reduce'});
   await context.addInitScript(({language,palette})=>{localStorage.setItem('krugo.beta.lang',language);localStorage.setItem('krugo.beta.palette.v3',palette)},{language,palette});
-  const page=await context.newPage(),errors=[],requests=[];let kingdom=null,applications=[],departures=[],candidate={id:'pilot-b',alias:'Fictional connection',invitation_id:null},inbound=[{id:'00000000-0000-4000-8000-000000000004',kingdom_id:'00000000-0000-4000-8000-000000000005',name:'Fictional private kingdom',emblem:'star'}],queue=[{id:'00000000-0000-4000-8000-000000000003',alias:'Fictional <citizen>'}];const realm={id:'00000000-0000-4000-8000-000000000002',name:'Fictional public realm',description:'Synthetic discovery',level:1,citizens:1,emblem:'oak'};
+  const page=await context.newPage(),errors=[],requests=[];let kingdom=null,applications=[],departures=[],gathers=[],candidate={id:'pilot-b',alias:'Fictional connection',invitation_id:null},inbound=[{id:'00000000-0000-4000-8000-000000000004',kingdom_id:'00000000-0000-4000-8000-000000000005',name:'Fictional private kingdom',emblem:'star'}],queue=[{id:'00000000-0000-4000-8000-000000000003',alias:'Fictional <citizen>'}];const realm={id:'00000000-0000-4000-8000-000000000002',name:'Fictional public realm',description:'Synthetic discovery',level:1,citizens:1,emblem:'oak'};
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/api/roomverse/**',async route=>{
    const request=route.request(),pathname=new URL(request.url()).pathname;
    if(pathname.endsWith('/config'))return route.fulfill({json:{enabled:true}});
    if(pathname.endsWith('/me'))return route.fulfill({json:{kingdom}});
+   if(kingdom&&pathname==='/api/roomverse/kingdoms/'+kingdom.id+'/actions'){const body=request.postDataJSON();gathers.push(body);assert.equal(body.resource,'wood');if(gathers.length===1)return route.fulfill({status:503,json:{error:'network'}});kingdom={...kingdom,actions_used:kingdom.actions_used+1,xp:kingdom.xp+1,reputation:kingdom.reputation+1,treasury:{...kingdom.treasury,wood:kingdom.treasury.wood+10}};return route.fulfill({status:201,json:{kingdom,result:{resource:'wood',amount:10,xp:1,day:'2026-12-15'}}})}
    if(kingdom&&pathname==='/api/roomverse/kingdoms/'+kingdom.id+'/ledger'){const after=new URL(request.url()).searchParams.get('after');const entry={id:after?'second':'first',resource:after?'wood':'gold',delta:200,reason:'founding',created_at:'2026-12-15T00:00:00Z'};return route.fulfill({json:{entries:[entry],nextCursor:after?null:'first'}})}
    if(pathname==='/api/roomverse/invitations')return route.fulfill({json:{invitations:inbound}});
    if(inbound.length&&pathname==='/api/roomverse/kingdoms/'+inbound[0].kingdom_id+'/invitations/'+inbound[0].id){assert.equal(request.postDataJSON().action,'decline');const invitation={...inbound[0],status:'declined'};inbound=[];return route.fulfill({json:{invitation}})}
@@ -42,7 +43,7 @@ const server=createServer(async(req,res)=>{const u=new URL(req.url,'http://local
    if(pathname.endsWith('/kingdoms')&&request.method()==='POST'){
     const body=request.postDataJSON();requests.push(body);
     if(requests.length===1)return route.fulfill({status:503,json:{error:'network'}});
-    kingdom={id:'00000000-0000-4000-8000-000000000001',name:body.name,description:body.description,language:body.language,visibility:body.visibility,emblem:body.emblem,role:'governor',founder:true,xp:0,level:1,plots:Array.from({length:9},(_,i)=>({slot:i+1,terrain:['forest','meadow','mountain'][i%3]})),treasury:{gold:200,food:200,wood:200,stone:150}};
+    kingdom={id:'00000000-0000-4000-8000-000000000001',name:body.name,description:body.description,language:body.language,visibility:body.visibility,emblem:body.emblem,role:'governor',founder:true,xp:0,level:1,actions_used:0,profession:null,reputation:0,plots:Array.from({length:9},(_,i)=>({slot:i+1,terrain:['forest','meadow','mountain'][i%3]})),treasury:{gold:200,food:200,wood:200,stone:150}};
     return route.fulfill({status:201,json:{kingdom}});
    }
    return route.fulfill({status:404,json:{error:'unavailable'}});
@@ -92,6 +93,12 @@ const server=createServer(async(req,res)=>{const u=new URL(req.url,'http://local
   assert.equal(await page.locator('.rv-terrain-options details').count(),9);assert.equal(await page.locator('[data-rv-plot="9"]').count(),1);await fit('saved settlement');
   await page.locator('.rv-terrain-options summary').first().click();
   await fit('treasury');
+  await page.locator('[data-rv-members-view="gather"]').click();await fit('gather resources');
+  await page.locator('[data-rv-members-action="gather-select"][data-rv-members-id="wood"]').click();
+  await page.locator('[data-rv-members-action="gather-confirm"]').click();await page.locator('#rv-page [role="alert"]').waitFor();
+  await page.locator('[data-rv-members-action="gather-confirm"]').click();await page.locator('[data-rv-gather-receipt]').waitFor();
+  assert.equal(gathers.length,2);assert.deepEqual(gathers[0],gathers[1]);assert.equal(kingdom.actions_used,1);await fit('gather receipt');
+  await page.locator('[data-rv-members-view="home"]').click();await page.locator('[data-rv-name]').waitFor();assert.equal(await page.locator('[data-rv-resource="wood"] b').textContent(),'210');
   await page.locator('[data-rv-members-view="ledger"]').click();await page.locator('.rv-ledger-row').waitFor();
   assert.equal(await page.locator('.rv-ledger-row strong').textContent(),'+200');await page.locator('[data-rv-members-more]').click();
   await page.waitForFunction(()=>document.querySelectorAll('.rv-ledger-row').length===2);await fit('treasury history');
