@@ -104,3 +104,12 @@ test('departure requires explicit confirmation and rejects spoofed account ident
  for(const body of [null,{}, {confirm:'true',nonce},{confirm:false,nonce},{confirm:true,nonce,userId:'other'},{confirm:true},{confirm:true,nonce:'bad'}])assert.equal(rv.leaveInput(body),null);
  await assert.rejects(rv.leaveKingdom(null,'a',nonce,{confirm:false}),e=>e.status===400);
 });
+
+test('invitation targets and responses are constrained to the approved API fields',async()=>{
+ assert.deepEqual(rv.invitationInput({target:'pilot-b',nonce:nonce.toUpperCase()}),{target:'pilot-b',nonce});
+ for(const body of [null,{}, {target:'../other',nonce},{target:'pilot-b',nonce,role:'governor'},{target:'pilot-b',nonce:'bad'}])assert.equal(rv.invitationInput(body),null);
+ for(const action of ['accept','decline','revoke'])assert.equal(rv.invitationDecision({action}),action);
+ assert.equal(rv.invitationDecision({action:'approve'}),null);
+ assert.equal(rv.invitationDecision({action:'accept',userId:'other'}),null);
+ await assert.rejects(rv.sendInvitation(null,'pilot-b',nonce,{target:'pilot-b',nonce},{}),e=>e.status===400);
+});

@@ -74,8 +74,8 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       }finally{await db.query('ROLLBACK');db.release()}
     });
     await t.test('ROOMVERSE enabled pilot founding, retries, permissions and room independence',async()=>{
-      const D=client(),E=client(),F=client();const d=await register(D,'rv_applicant_d'),e=await register(E,'rv_applicant_e'),f=await register(F,'rv_applicant_f');
-      const endpoint='http://127.0.0.1:18743',extra=spawn(process.execPath,['server.js'],{cwd:path.resolve(__dirname,'..'),env:{...process.env,DATABASE_URL:database,BETA_ACCESS_CODE:code,ADMIN_ACCESS_CODE:adminCode,PORT:'18743',NODE_ENV:'test',ROOMVERSE_ENABLED:'true',ROOMVERSE_PILOT_USER_IDS:[a.id,b.id,d.id,e.id,f.id].join(',')},stdio:['ignore','inherit','inherit']});
+      const D=client(),E=client(),F=client(),G=client(),H=client();const d=await register(D,'rv_applicant_d'),e=await register(E,'rv_applicant_e'),f=await register(F,'rv_applicant_f'),g=await register(G,'rv_invitee_g'),h=await register(H,'rv_invitee_h');
+      const endpoint='http://127.0.0.1:18743',extra=spawn(process.execPath,['server.js'],{cwd:path.resolve(__dirname,'..'),env:{...process.env,DATABASE_URL:database,BETA_ACCESS_CODE:code,ADMIN_ACCESS_CODE:adminCode,PORT:'18743',NODE_ENV:'test',ROOMVERSE_ENABLED:'true',ROOMVERSE_PILOT_USER_IDS:[a.id,b.id,d.id,e.id,f.id,g.id,h.id].join(',')},stdio:['ignore','inherit','inherit']});
       const {randomUUID}=require('node:crypto');
       const call=(who,route,body,status=200)=>who.call('/api/roomverse'+route,body,status,endpoint);
       try{
@@ -185,6 +185,30 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
         assert.deepEqual(remaining,{governor_id:null,status:'active',gold:200});
         assert.equal((await pool.query('SELECT status FROM rv_members WHERE kingdom_id=$1 AND user_id=$2',[newRealm.id,loserId])).rows[0].status,'departed');
         assert.equal((await pool.query("SELECT count(*)::int AS n FROM rv_audit WHERE kingdom_id=$1 AND action='governor_succession'",[newRealm.id])).rows[0].n,2);
+        const invitePath='/kingdoms/'+kingdom.id+'/invitations',inviteNonce=randomUUID();
+        await call(B,invitePath,{target:g.id,nonce:inviteNonce},404);
+        await call(A,invitePath,{target:g.id,nonce:inviteNonce},404);
+        await G.call('/api/people/'+a.id+'/connect',{action:'request'});await A.call('/api/people/'+g.id+'/connect',{action:'accept'});
+        await H.call('/api/people/'+a.id+'/connect',{action:'request'});await A.call('/api/people/'+h.id+'/connect',{action:'accept'});
+        assert.ok((await call(A,invitePath)).candidates.some(x=>x.id===g.id));
+        assert.deepEqual(await call(G,'/invitations'),{invitations:[]});
+        const invitations=await Promise.all([call(A,invitePath,{target:g.id,nonce:inviteNonce},[200,201]),call(A,invitePath,{target:g.id,nonce:inviteNonce},[200,201])]);
+        assert.deepEqual(invitations.map(x=>x.status).sort(),[200,201]);
+        assert.equal((await call(G,'/invitations')).invitations[0].name,kingdom.name);
+        await call(H,invitePath+'/'+inviteNonce,{action:'accept'},404);
+        await pool.query('INSERT INTO beta_blocks(user_id,target_id) VALUES($1,$2)',[a.id,g.id]);
+        try{assert.deepEqual((await call(G,'/invitations')).invitations,[]);await call(G,invitePath+'/'+inviteNonce,{action:'accept'},404)}
+        finally{await pool.query('DELETE FROM beta_blocks WHERE user_id=$1 AND target_id=$2',[a.id,g.id])}
+        const accepts=await Promise.all([call(G,invitePath+'/'+inviteNonce,{action:'accept'}),call(G,invitePath+'/'+inviteNonce,{action:'accept'})]);
+        assert.equal(accepts[0].invitation.status,'accepted');assert.deepEqual(accepts[0],accepts[1]);
+        assert.equal((await call(G,'/me')).kingdom.id,kingdom.id);assert.equal((await call(G,'/me')).kingdom.role,'citizen');
+        assert.equal((await pool.query("SELECT count(*)::int AS n FROM rv_audit WHERE kingdom_id=$1 AND action='invitation_accepted'",[kingdom.id])).rows[0].n,1);
+        assert.ok(!(await call(A,invitePath)).candidates.some(x=>x.id===g.id));
+        const firstH=randomUUID();await call(A,invitePath,{target:h.id,nonce:firstH},201);await call(H,invitePath+'/'+firstH,{action:'decline'});await call(H,invitePath+'/'+firstH,{action:'decline'});await call(H,invitePath+'/'+firstH,{action:'accept'},409);
+        const secondH=randomUUID();await call(A,invitePath,{target:h.id,nonce:secondH},201);await call(A,invitePath+'/'+secondH,{action:'revoke'});await call(H,invitePath+'/'+secondH,{action:'accept'},409);
+        assert.deepEqual(await call(H,'/me'),{kingdom:null});
+        assert.ok((await G.call('/api/account/export')).roomverse_invitations.some(i=>i.id===inviteNonce&&i.status==='accepted'));
+
 
 
 
