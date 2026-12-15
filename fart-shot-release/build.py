@@ -19,8 +19,51 @@ with zipfile.ZipFile(io.BytesIO(data)) as archive:
         (OUT / "game" / item.filename).write_bytes(archive.read(item))
 for required in ("index.html", "manifest.webmanifest", "sw.js", "icon-192.png", "icon-512.png"):
     assert (OUT / "game" / required).is_file()
-(OUT / "Fart-Shot-PWA.zip").write_bytes(data)
+# v0.18: add coins without altering flight or food rules.
+game = OUT / "game"
+html = (game / "index.html").read_text(encoding="utf-8")
+patches = [["</style>","#coinhud{display:flex;align-items:center;gap:5px;margin-top:5px;color:#ffe28a;font-size:15px;font-weight:950;line-height:20px;text-shadow:0 2px #5c3a22,1px 0 #5c3a22,-1px 0 #5c3a22}#coinhud svg{width:19px;height:19px;flex:none}#coinhud span{font-variant-numeric:tabular-nums}#coinresults,#menucoins{color:#ffe28a;font-weight:800;font-size:13px;margin:6px 0 12px}#coinresults[hidden]{display:none}\n</style>"],["<small id=\"best\">Best 0 m</small>","<small id=\"best\">Best 0 m</small><div id=\"coinhud\" aria-label=\"Coins collected this run\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\" fill=\"#e69a27\" stroke=\"#75471f\" stroke-width=\"1.8\"/><circle cx=\"12\" cy=\"11.5\" r=\"7.5\" fill=\"#ffdb58\" stroke=\"#fff1aa\" stroke-width=\"1.2\"/><path d=\"M12 6v11\" stroke=\"#c57a24\" stroke-width=\"2.5\" stroke-linecap=\"round\"/></svg><span id=\"coincount\">0</span></div>"],["<button id=\"primary\">BLAST OFF!</button>","<p id=\"menucoins\">Total coins: <strong id=\"bankcoins\">0</strong></p><p id=\"coinresults\" hidden>Run coins: <strong id=\"resultcoins\">0</strong></p><button id=\"primary\">BLAST OFF!</button>"],["const clamp=(v,a,b)","let coins=[],coinBursts=[],runCoins=0,totalCoins=0;try{const saved=Number(localStorage.getItem('fartshot-coins'));if(Number.isSafeInteger(saved)&&saved>=0)totalCoins=saved}catch{}\nconst clamp=(v,a,b)"],["obstacles=[];foods=[];particles=[];rings=[];nextY=lr(155,185);","obstacles=[];foods=[];coins=[];coinBursts=[];runCoins=0;particles=[];rings=[];nextY=lr(155,185);"],[" nextY+=lr(176,212);"," spawnCoins(ob);\n nextY+=lr(176,212);"],["function openMid(o)","// Independent coin randomness preserves the established obstacle and food layouts.\nfunction spawnCoins(o){const rng=seeded((runSeed^Math.floor(o.y*1000)^0x5EEDCAFE)>>>0);if(rng()>.78)return;const side=rng()<.5?-1:1;const count=rng()<.3?2:3;for(let i=0;i<count;i++){const y=o.y+51+i*29,x=clamp(o.mid+side*(28+i*17),28,W-28);if(foods.some(f=>Math.hypot(f.x-x,f.y-y)<44))continue;coins.push({x,y,used:false,phase:rng()*6.28})}}\nfunction collectCoins(){if(p.dropping)return;let gained=0;for(const c of coins){if(c.used||Math.hypot(c.x-p.x,c.y-p.y)>20)continue;c.used=true;gained++;coinBursts.push({x:c.x,y:c.y,until:elapsed+.45})}if(gained){runCoins+=gained;totalCoins=Math.min(Number.MAX_SAFE_INTEGER,totalCoins+gained);try{localStorage.setItem('fartshot-coins',String(totalCoins))}catch{}}}\nfunction openMid(o)"],["function updateHUD(){","function updateHUD(){$('coincount').textContent=runCoins;$('bankcoins').textContent=totalCoins;"],["if(!p.dropping&&(p.y<-35||screenY(p.y)>H+35))","collectCoins();coins=coins.filter(c=>!c.used);coinBursts=coinBursts.filter(b=>b.until>elapsed);if(!p.dropping&&(p.y<-35||screenY(p.y)>H+35))"],["function drawFood(f)","function drawCoin(c){const y=screenY(c.y);if(c.used||y<-20||y>H+20)return;const spin=.44+.56*Math.abs(Math.cos(elapsed*3+c.phase));ctx.save();ctx.translate(c.x,y);ctx.scale(spin,1);ellipse(0,1,11,12,'#b86a21','#805022');ellipse(-1,-1,10,11,'#ffb837','#8a531f');ellipse(-1,-1,7.3,8.2,'#ffde68','#fff0a1');path([[-1,-6],[-1,5]],null,'#c98423',2.4);path([[-5,-6],[-3,-7]],null,'#fff7c0',2);ctx.restore()}\nfunction drawCoinBursts(){for(const b of coinBursts){const a=Math.max(0,(b.until-elapsed)/.45);ctx.save();ctx.globalAlpha=a;ctx.translate(b.x,screenY(b.y)-(1-a)*22);ctx.font='900 16px system-ui';ctx.textAlign='center';ctx.lineWidth=3;ctx.strokeStyle='#805022';ctx.strokeText('+1',0,0);ctx.fillStyle='#ffe477';ctx.fillText('+1',0,0);ctx.restore()}}\nfunction drawFood(f)"],["foods.forEach(drawFood);drawFX();","foods.forEach(drawFood);coins.forEach(drawCoin);drawFX();drawCoinBursts();"],["function showOverlay(){$('overlay').hidden=false;","function showOverlay(){$('overlay').hidden=false;$('coinresults').hidden=state!=='dead';$('resultcoins').textContent=runCoins;"],["$('overlay').hidden=true;$('resultstats').hidden=true;","$('overlay').hidden=true;$('resultstats').hidden=true;$('coinresults').hidden=true;"]]
+for old, new in patches:
+    assert html.count(old) == 1, "Game source anchor mismatch: " + old[:80]
+    html = html.replace(old, new, 1)
+(game / "index.html").write_text(html, encoding="utf-8")
+import json, re, subprocess
+assets = ["./" + p.name for p in sorted(game.iterdir()) if p.is_file() and p.name != "sw.js"]
+worker = """const CACHE='fartshot-coins-v018';
+const ASSETS=""" + json.dumps(assets) + """;
+self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
+self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE&&/^fart.?shot/i.test(k)).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+self.addEventListener('fetch',e=>{
+ if(e.request.method!=='GET'||new URL(e.request.url).origin!==self.location.origin)return;
+ if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).catch(()=>caches.open(CACHE).then(c=>c.match('./index.html'))));return;}
+ e.respondWith(caches.open(CACHE).then(c=>c.match(e.request).then(hit=>hit||fetch(e.request))));
+});"""
+(game / "sw.js").write_text(worker, encoding="utf-8")
+node = shutil.which("node")
+if node:
+    js = html.split("<script>", 1)[1].split("</script>", 1)[0]
+    test_js = OUT / "coin-check.js"
+    test_js.write_text(js, encoding="utf-8")
+    subprocess.run([node, "--check", str(test_js)], check=True)
+    test_js.unlink()
+    collect = js[js.index("function collectCoins()"):js.index("function openMid(o)")]
+    harness = """
+const assert=require('node:assert/strict');
+let p={x:100,y:100,dropping:false},coins=[{x:100,y:100,used:false},{x:120,y:100,used:false},{x:140,y:100,used:false}],coinBursts=[],elapsed=1,runCoins=0,totalCoins=7,saved='';
+const localStorage={setItem:(k,v)=>{saved=v}};
+""" + collect + """
+collectCoins();assert.equal(runCoins,2);assert.equal(totalCoins,9);assert.equal(saved,'9');collectCoins();assert.equal(runCoins,2);p.x=140;p.dropping=true;collectCoins();assert.equal(runCoins,2);p.dropping=false;collectCoins();assert.equal(runCoins,3);assert.equal(totalCoins,10);console.log('Coin pickup, persistence, duplicate and forced-drop tests passed.');
+"""
+    subprocess.run([node,"-e",harness],check=True)
+else:
+    print("Node unavailable; source patch checks passed, JS runtime tests not run.")
+with zipfile.ZipFile(OUT / "Fart-Shot-PWA.zip","w",zipfile.ZIP_DEFLATED) as archive:
+    for item in sorted(game.iterdir()):
+        if item.is_file(): archive.write(item,item.name)
+LANDING = LANDING.replace("v0.17","v0.18").replace("Living Obstacles Edition","Coin Rush Edition").replace("rare food, directional","rare food, collectible coins, directional")
+LANDING = re.sub(r"PWA ZIP \(\d+ KB\)", "PWA ZIP (" + str(round((OUT / "Fart-Shot-PWA.zip").stat().st_size/1024)) + " KB)", LANDING)
+
 (OUT / "index.html").write_text(LANDING, encoding="utf-8")
 (OUT / "icon.png").write_bytes(base64.b64decode(ICON, validate=True))
 (OUT / "preview.png").write_bytes(base64.b64decode(PREVIEW, validate=True))
-print("Fart Shot v0.17 verified and ready: landing page, installable game, original ZIP.")
+print("Fart Shot v0.18 verified and ready: coin update, installable game, refreshed ZIP.")
