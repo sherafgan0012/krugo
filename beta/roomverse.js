@@ -149,6 +149,21 @@ CREATE UNIQUE INDEX IF NOT EXISTS rv_invitations_pending_pair ON rv_invitations(
 CREATE INDEX IF NOT EXISTS rv_invitations_user_idx ON rv_invitations(user_id,status,created_at DESC);
 CREATE INDEX IF NOT EXISTS rv_invitations_kingdom_idx ON rv_invitations(kingdom_id,status,created_at DESC);
 
+CREATE TABLE IF NOT EXISTS rv_actions (
+ id uuid PRIMARY KEY,
+ kingdom_id uuid NOT NULL REFERENCES rv_kingdoms(id),
+ user_id text NOT NULL REFERENCES beta_users(id),
+ day_utc date NOT NULL,
+ action_type text NOT NULL CHECK (action_type='gather'),
+ resource text NOT NULL CHECK (resource IN ('gold','food','wood','stone')),
+ nonce uuid NOT NULL,
+ amount smallint NOT NULL CHECK (amount BETWEEN 1 AND 15),
+ xp smallint NOT NULL CHECK (xp BETWEEN 0 AND 1),
+ created_at timestamptz NOT NULL DEFAULT now(),
+ UNIQUE(user_id,nonce)
+);
+CREATE INDEX IF NOT EXISTS rv_actions_daily_user ON rv_actions(user_id,day_utc);
+CREATE INDEX IF NOT EXISTS rv_actions_daily_kingdom ON rv_actions(kingdom_id,day_utc);
 CREATE TABLE IF NOT EXISTS rv_departure_requests (
  user_id text NOT NULL REFERENCES beta_users(id),
  nonce uuid NOT NULL,
@@ -190,7 +205,7 @@ function kingdomSlug(name,id){
 }
 function problem(status,code){return Object.assign(Error(code),{status,code})}
 async function ownKingdom(db,uid,id=null){
- const q=await db.query("SELECT k.id,k.slug,k.name,k.description,k.visibility,k.language,k.emblem,k.xp,k.level,k.version,m.role,(k.founder_id=$1) AS founder,r.gold,r.food,r.wood,r.stone,COALESCE((SELECT jsonb_agg(jsonb_build_object('slot',p.slot,'terrain',p.terrain) ORDER BY p.slot) FROM rv_plots p WHERE p.kingdom_id=k.id),'[]'::jsonb) AS plots FROM rv_members m JOIN rv_kingdoms k ON k.id=m.kingdom_id JOIN rv_resources r ON r.kingdom_id=k.id WHERE m.user_id=$1 AND m.status='citizen' AND k.status='active' AND ($2::uuid IS NULL OR k.id=$2)",[uid,id]);
+ const q=await db.query("SELECT k.id,k.slug,k.name,k.description,k.visibility,k.language,k.emblem,k.xp,k.level,k.version,m.role,m.profession,m.reputation,(SELECT count(*)::int FROM rv_actions a WHERE a.user_id=$1 AND a.day_utc=(now() AT TIME ZONE 'UTC')::date) AS actions_used,(k.founder_id=$1) AS founder,r.gold,r.food,r.wood,r.stone,COALESCE((SELECT jsonb_agg(jsonb_build_object('slot',p.slot,'terrain',p.terrain) ORDER BY p.slot) FROM rv_plots p WHERE p.kingdom_id=k.id),'[]'::jsonb) AS plots FROM rv_members m JOIN rv_kingdoms k ON k.id=m.kingdom_id JOIN rv_resources r ON r.kingdom_id=k.id WHERE m.user_id=$1 AND m.status='citizen' AND k.status='active' AND ($2::uuid IS NULL OR k.id=$2)",[uid,id]);
  const row=q.rows[0];if(!row)return null;
  const {gold,food,wood,stone,...kingdom}=row;
  return {...kingdom,treasury:{gold,food,wood,stone}};
@@ -480,6 +495,40 @@ async function ownLedger(db,uid,id,query){
  const row=result.rows[0];if(!row)throw problem(404,'kingdom_unavailable');if(!row.valid_cursor)throw problem(400,'invalid_ledger');
  const entries=row.entries.slice(0,limit);return {entries,nextCursor:row.entries.length>limit?entries.at(-1).id:null};
 }
+const GATHER_RESOURCES=Object.freeze({gold:'merchant',food:'farmer',wood:'woodcutter',stone:'miner'});
+function gatherInput(body){
+ if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length!==2||typeof body.resource!=='string'||!Object.hasOwn(GATHER_RESOURCES,body.resource)||typeof body.nonce!=='string'||!UUID.test(body.nonce))return null;
+ return {resource:body.resource,nonce:body.nonce.toLowerCase()};
+}
+function gatherReward(resource,profession,balance,used,kingdomXpToday){
+ if(!Object.hasOwn(GATHER_RESOURCES,resource)||!Number.isInteger(balance)||balance<0||balance>DEFAULTS.resourceCap||!Number.isInteger(used)||used<0||!Number.isInteger(kingdomXpToday)||kingdomXpToday<0)throw RangeError('Invalid gathering state');
+ if(used>=DEFAULTS.dailyActions)throw problem(409,'daily_actions_exhausted');
+ const amount=Math.min(DEFAULTS.resourceCap-balance,DEFAULTS.gatherAmount+(GATHER_RESOURCES[resource]===profession?DEFAULTS.professionBonus:0));
+ if(amount<=0)throw problem(409,'resource_capacity');
+ return {amount,xp:kingdomXpToday<DEFAULTS.actionXpCap?1:0};
+}
+async function gatherResource(pool,uid,id,body){
+ const input=gatherInput(body);if(!input||!validKingdom(id))throw problem(400,'invalid_action');
+ const {resource,nonce}=input;
+ return transaction(pool,async c=>{
+  const actor=(await accountLocks(c,[uid])).get(uid);if(!actor?.eligible||!actor.signed_in)throw problem(403,'account_unavailable');
+  const realm=(await c.query("SELECT k.id,k.xp,m.profession FROM rv_kingdoms k JOIN rv_members m ON m.kingdom_id=k.id AND m.user_id=$1 AND m.status='citizen' WHERE k.id=$2 AND k.status='active' FOR UPDATE OF k",[uid,id])).rows[0];
+  if(!realm)throw problem(404,'kingdom_unavailable');
+  const previous=(await c.query('SELECT kingdom_id,resource,amount,xp,day_utc::text AS day FROM rv_actions WHERE user_id=$1 AND nonce=$2',[uid,nonce])).rows[0];
+  if(previous){if(previous.kingdom_id!==realm.id||previous.resource!==resource)throw problem(409,'nonce_conflict');return {result:{resource,amount:previous.amount,xp:previous.xp,day:previous.day},kingdom:await ownKingdom(c,uid,id),replayed:true}}
+  const day=(await c.query("SELECT ((now() AT TIME ZONE 'UTC')::date)::text AS day")).rows[0].day;
+  const counts=(await c.query("SELECT (SELECT count(*)::int FROM rv_actions WHERE user_id=$1 AND day_utc=$3::date) AS used,(SELECT COALESCE(sum(xp),0)::int FROM rv_actions WHERE kingdom_id=$2 AND day_utc=$3::date) AS xp_today",[uid,id,day])).rows[0];
+  const balances=(await c.query('SELECT gold,food,wood,stone FROM rv_resources WHERE kingdom_id=$1 FOR UPDATE',[id])).rows[0];
+  if(!balances)throw problem(404,'kingdom_unavailable');
+  const {amount,xp}=gatherReward(resource,realm.profession,balances[resource],counts.used,counts.xp_today),operation=randomUUID();
+  await c.query('UPDATE rv_resources SET '+resource+'='+resource+'+$2,version=version+1 WHERE kingdom_id=$1',[id,amount]);
+  await c.query("INSERT INTO rv_ledger(id,kingdom_id,resource,delta,reason,operation_id) VALUES($1,$2,$3,$4,'gathering',$5)",[randomUUID(),id,resource,amount,operation]);
+  await c.query("INSERT INTO rv_actions(id,kingdom_id,user_id,day_utc,action_type,resource,nonce,amount,xp) VALUES($1,$2,$3,$4,'gather',$5,$6,$7,$8)",[operation,id,uid,day,resource,nonce,amount,xp]);
+  await c.query("UPDATE rv_members SET reputation=reputation+1 WHERE kingdom_id=$1 AND user_id=$2",[id,uid]);
+  await c.query("UPDATE rv_kingdoms SET xp=$2,level=$3,version=version+1,updated_at=now() WHERE id=$1",[id,realm.xp+xp,levelForXp(realm.xp+xp)]);
+  return {result:{resource,amount,xp,day},kingdom:await ownKingdom(c,uid,id),replayed:false};
+ });
+}
 function register(app,pool,auth,config=pilotConfig()){
  const guard=(req,res,next)=>allowed(req.user,config)?next():res.status(404).json({error:'roomverse_unavailable'});
  app.get('/api/roomverse/config',auth,(req,res)=>res.json({enabled:allowed(req.user,config)}));
@@ -487,6 +536,7 @@ function register(app,pool,auth,config=pilotConfig()){
  app.get('/api/roomverse/kingdoms',auth,guard,async(req,res)=>{try{res.json(await discoverKingdoms(pool,req.user.id,req.query))}catch(e){if(e.status)return res.status(e.status).json({error:e.code});throw e}});
 
  const handle=fn=>async(req,res)=>{try{await fn(req,res)}catch(e){if(e.status)return res.status(e.status).json({error:e.code});if(e.code==='23505')return res.status(409).json({error:'membership_conflict'});throw e}};
+ app.post('/api/roomverse/kingdoms/:id/actions',auth,guard,handle(async(req,res)=>{const r=await gatherResource(pool,req.user.id,req.params.id,req.body);res.status(r.replayed?200:201).json({result:r.result,kingdom:r.kingdom})}));
  app.get('/api/roomverse/kingdoms/:id/ledger',auth,guard,handle(async(req,res)=>res.json(await ownLedger(pool,req.user.id,req.params.id,req.query))));
  app.get('/api/roomverse/applications',auth,guard,handle(async(req,res)=>res.json(await ownApplications(pool,req.user.id))));
 
@@ -503,4 +553,4 @@ function register(app,pool,auth,config=pilotConfig()){
   catch(e){if(e.status)return res.status(e.status).json({error:e.code});if(e.code==='23505')return res.status(409).json({error:'kingdom_conflict'});throw e}
  });
 }
-module.exports={ledgerInput,ownLedger,DEFAULTS,LEVELS,EMBLEMS,levelForXp,utcDay,pilotConfig,allowed,migrate,register,foundingInput,kingdomSlug,foundKingdom,ownKingdom,discoveryInput,discoverKingdoms,applicationInput,decisionInput,applyCitizenship,decideCitizenship,leaveInput,leaveKingdom,accountDeleted,invitationInput,invitationDecision,sendInvitation,decideInvitation};
+module.exports={gatherInput,gatherReward,gatherResource,ledgerInput,ownLedger,DEFAULTS,LEVELS,EMBLEMS,levelForXp,utcDay,pilotConfig,allowed,migrate,register,foundingInput,kingdomSlug,foundKingdom,ownKingdom,discoveryInput,discoverKingdoms,applicationInput,decisionInput,applyCitizenship,decideCitizenship,leaveInput,leaveKingdom,accountDeleted,invitationInput,invitationDecision,sendInvitation,decideInvitation};
