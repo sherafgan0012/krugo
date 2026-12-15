@@ -39,7 +39,7 @@ function rvMount(){
  if(rvOnPage()&&s.access===true&&s.status==='loading'&&!s.loadBusy)rvLoad(s);
 }
 function rvError(code){
- const labels={invalid_kingdom:['Check your kingdom name, description and options.','Проверьте название, описание и настройки королевства.'],room_host_required:['The room is no longer available for linking. Uncheck the room option and try again.','Комната недоступна для привязки. Снимите отметку привязки и повторите.'],room_already_linked:['This room already has a linked kingdom.','У комнаты уже есть королевство.'],already_citizen:['You already belong to a kingdom. Refresh your kingdom.','Вы уже состоите в королевстве. Обновите данные.'],citizenship_cooldown:['Please wait 24 hours after leaving your previous kingdom.','После выхода из королевства подождите 24 часа.'],roomverse_unavailable:['The private pilot is unavailable.','Закрытый тест недоступен.'],account_unavailable:['Sign in again to continue.','Войдите снова, чтобы продолжить.'],nonce_conflict:['This request has changed. Refresh your kingdom before retrying.','Запрос изменился. Обновите данные королевства.'],kingdom_conflict:['Your kingdom state changed. Refresh and try again.','Данные королевства изменились. Обновите и повторите.'],kingdom_full:['This kingdom is full.','Королевство заполнено.'],application_pending:['Your application is already pending. Refresh the list.','Заявка уже на рассмотрении. Обновите список.'],application_resolved:['The application has already been resolved.','Решение по заявке уже принято.'],application_unavailable:['The application is unavailable.','Заявка недоступна.'],membership_unavailable:['The membership is unavailable.','Гражданство недоступно.'],kingdom_unavailable:['The kingdom is unavailable.','Королевство недоступно.'],application_limit:['Too many pending applications.','Слишком много заявок.']};
+ const labels={invalid_kingdom:['Check your kingdom name, description and options.','Проверьте название, описание и настройки королевства.'],room_host_required:['The room is no longer available for linking. Uncheck the room option and try again.','Комната недоступна для привязки. Снимите отметку привязки и повторите.'],room_already_linked:['This room already has a linked kingdom.','У комнаты уже есть королевство.'],already_citizen:['You already belong to a kingdom. Refresh your kingdom.','Вы уже состоите в королевстве. Обновите данные.'],citizenship_cooldown:['Please wait 24 hours after leaving your previous kingdom.','После выхода из королевства подождите 24 часа.'],roomverse_unavailable:['The private pilot is unavailable.','Закрытый тест недоступен.'],account_unavailable:['Sign in again to continue.','Войдите снова, чтобы продолжить.'],nonce_conflict:['This request has changed. Refresh your kingdom before retrying.','Запрос изменился. Обновите данные королевства.'],kingdom_conflict:['Your kingdom state changed. Refresh and try again.','Данные королевства изменились. Обновите и повторите.'],kingdom_full:['This kingdom is full.','Королевство заполнено.'],application_pending:['Your application is already pending. Refresh the list.','Заявка уже на рассмотрении. Обновите список.'],application_resolved:['The application has already been resolved.','Решение по заявке уже принято.'],application_unavailable:['The application is unavailable.','Заявка недоступна.'],membership_unavailable:['The membership is unavailable.','Гражданство недоступно.'],kingdom_unavailable:['The kingdom is unavailable.','Королевство недоступно.'],application_limit:['Too many pending applications.','Слишком много заявок.'],invitation_pending:['An invitation is already pending. Refresh the list.','Приглашение уже отправлено. Обновите список.'],invitation_resolved:['The invitation has already been resolved.','Решение по приглашению уже принято.'],invitation_unavailable:['The invitation is unavailable.','Приглашение недоступно.'],invitation_limit:['Too many pending invitations.','Слишком много приглашений.']};
  const pair=labels[code]||['Could not complete the request. Check your connection and try again.','Не удалось выполнить запрос. Проверьте соединение и повторите.'];return t(pair[0],pair[1]);
 }
 function rvPageContent(){
@@ -115,7 +115,7 @@ document.addEventListener('click',ev=>{
 document.addEventListener('submit',ev=>{if(ev.target.id!=='rv-found')return;ev.preventDefault();ev.stopImmediatePropagation();rvSubmit(ev.target)},true);
 
 function rvMembershipNav(s){
- return '<div class="rv-members-nav">'+(!s.kingdom?'<button type="button" data-rv-members-view="discover">'+t('Find a kingdom','Найти королевство')+'</button>':'')+'<button type="button" data-rv-members-view="own">'+t('My applications','Мои заявки')+'</button>'+(s.kingdom?.role==='governor'?'<button type="button" data-rv-members-view="queue">'+t('Review applications','Рассмотреть заявки')+'</button>':'')+(s.kingdom?'<button type="button" class="rv-leave-link" data-rv-members-view="leave">'+t('Leave kingdom','Покинуть королевство')+'</button>':'')+'</div>';
+ return '<div class="rv-members-nav">'+(!s.kingdom?'<button type="button" data-rv-members-view="discover">'+t('Find a kingdom','Найти королевство')+'</button>':'')+'<button type="button" data-rv-members-view="own">'+t('My applications','Мои заявки')+'</button>'+(s.kingdom?.role==='governor'?'<button type="button" data-rv-members-view="queue">'+t('Review applications','Рассмотреть заявки')+'</button>':'')+'<button type="button" data-rv-members-view="invites">'+t('Invitations','Приглашения')+'</button>'+(s.kingdom?.role==='governor'?'<button type="button" data-rv-members-view="invite-send">'+t('Invite citizens','Пригласить граждан')+'</button>':'')+(s.kingdom?'<button type="button" class="rv-leave-link" data-rv-members-view="leave">'+t('Leave kingdom','Покинуть королевство')+'</button>':'')+'</div>';
 }
 const rvMemberStatus=status=>({pending:t('Pending','На рассмотрении'),approved:t('Approved','Одобрена'),declined:t('Declined','Отклонена'),withdrawn:t('Withdrawn','Отозвана')}[status]||t('Unavailable','Недоступно'));
 function rvMemberButton(action,id,label,disabled){
@@ -123,6 +123,7 @@ function rvMemberButton(action,id,label,disabled){
 }
 function rvMembershipHTML(s){
  const p=s.membershipPanel,discover=p.view==='discover',queue=p.view==='queue';
+ if(['invites','invite-send'].includes(p.view))return rvInvitesHTML(s,p);
  if(p.view==='leave')return '<h1>'+t('Leave your kingdom?','Покинуть королевство?')+'</h1><div class="rv-notice"><b>'+esc(s.kingdom?.name||'')+'</b><p>'+t('You will lose citizenship, not the shared kingdom or its treasury. You must wait 24 hours before joining or founding another kingdom.','Вы потеряете гражданство, но не королевство и его казну. Перед вступлением в другое королевство или его основанием нужно подождать 24 часа.')+'</p>'+(s.kingdom?.role==='governor'?'<p>'+t('An eligible citizen will become interim governor. If nobody remains eligible, the kingdom will remain dormant.','Подходящий гражданин станет временным губернатором. Если таких граждан нет, королевство останется неактивным.')+'</p>':'')+'<div class="rv-members-nav"><button type="button" data-rv-members-view="home" '+(p.busy?'disabled':'')+'>'+t('Cancel','Отмена')+'</button>'+rvMemberButton('leave',s.kingdom.id,t(p.busy?'Leaving…':'Confirm departure',p.busy?'Выход…':'Подтвердить выход'),p.busy)+'</div>'+(p.error?'<p role="alert" class="error">'+esc(rvError(p.error))+'</p>':'')+'</div>';
 
  const title=discover?t('Discover kingdoms','Поиск королевств'):queue?t('Citizenship applications','Заявки на гражданство'):t('My applications','Мои заявки');
@@ -143,7 +144,10 @@ async function rvMembersFetch(s,p,append=false){
  if(!rvMemberCurrent(s,p)||p.busy)return;
  p.busy=true;p.error='';rvPaint();
  try{
-  if(p.view==='discover'){
+  if(['invites','invite-send'].includes(p.view)){
+   const data=await api(p.view==='invite-send'?'/roomverse/kingdoms/'+encodeURIComponent(s.kingdom.id)+'/invitations':'/roomverse/invitations');
+   if(rvMemberCurrent(s,p))p.invitations=Array.isArray(data[p.view==='invite-send'?'candidates':'invitations'])?data[p.view==='invite-send'?'candidates':'invitations']:[];
+  }else if(p.view==='discover'){
    const query=new URLSearchParams({q:p.query,limit:'20'});if(append&&p.next)query.set('after',p.next);
    const [list,own]=await Promise.all([api('/roomverse/kingdoms?'+query),api('/roomverse/applications')]);
    if(!rvMemberCurrent(s,p))return;
@@ -160,11 +164,12 @@ async function rvMembersFetch(s,p,append=false){
 function rvMembersView(view){
  const s=rvState;if(!rvCurrent(s)||!rvOnPage()||s.submitting)return;
  if(view==='home'){s.membershipPanel=null;rvLoad(s);return}
- if(!['discover','own','queue','leave'].includes(view)||view==='discover'&&s.kingdom||view==='queue'&&s.kingdom?.role!=='governor'||view==='leave'&&!s.kingdom)return;
- const p={view,query:'',kingdoms:[],applications:[],next:null,busy:false,error:''};s.membershipPanel=p;if(view==='leave')rvPaint();else rvMembersFetch(s,p);
+ if(!['discover','own','queue','leave','invites','invite-send'].includes(view)||view==='discover'&&s.kingdom||view==='queue'&&s.kingdom?.role!=='governor'||view==='leave'&&!s.kingdom||view==='invite-send'&&s.kingdom?.role!=='governor')return;
+ const p={view,query:'',kingdoms:[],applications:[],invitations:[],next:null,busy:false,error:''};s.membershipPanel=p;if(view==='leave')rvPaint();else rvMembersFetch(s,p);
 }
 async function rvMembersAction(action,id){
  const s=rvState,p=s?.membershipPanel;if(!p||!rvMemberCurrent(s,p)||p.busy)return;
+ if(['invite','accept-invite','decline-invite','revoke-invite'].includes(action))return rvInvitesAction(s,p,action,id);
  let url,body;
  if(action==='leave'&&p.view==='leave'&&s.kingdom?.id===id){try{p.nonce??=crypto.randomUUID()}catch{p.error='network';rvPaint();return}url='/roomverse/kingdoms/'+encodeURIComponent(id)+'/leave';body={confirm:true,nonce:p.nonce}}
  else if(action==='apply'&&p.view==='discover'&&p.kingdoms.some(k=>k.id===id)){
@@ -194,3 +199,31 @@ document.addEventListener('submit',ev=>{
  const s=rvState,p=s?.membershipPanel;if(!p||p.busy)return;
  p.query=String(new FormData(ev.target).get('query')||'');p.next=null;rvMembersFetch(s,p);
 },true);
+
+function rvInvitesHTML(s,p){
+ const send=p.view==='invite-send';
+ const title=send?t('Invite citizens','Пригласить граждан'):t('Kingdom invitations','Приглашения в королевства');
+ const description=send?t('Invite eligible existing connections. They must accept before becoming citizens.','Приглашайте подходящих пользователей из ваших контактов. Они должны принять приглашение, чтобы стать гражданами.'):t('Accept an invitation to join a kingdom, or decline it.','Примите приглашение, чтобы вступить в королевство, или отклоните его.');
+ const rows=p.invitations.map(i=>'<article class="rv-member-row">'+(!send?rvShield(i.emblem):'')+'<div><b>'+esc(send?i.alias:i.name)+'</b><small>'+t(send?(i.invitation_id?'Invitation pending':'Eligible connection'):'Citizenship invitation',send?(i.invitation_id?'Приглашение отправлено':'Подходящий контакт'):'Приглашение на гражданство')+'</small></div><div class="rv-member-actions">'+(send?(i.invitation_id?rvMemberButton('revoke-invite',i.invitation_id,t('Revoke','Отозвать'),p.busy):rvMemberButton('invite',i.id,t('Invite','Пригласить'),p.busy)):rvMemberButton('accept-invite',i.id,t('Accept','Принять'),p.busy)+rvMemberButton('decline-invite',i.id,t('Decline','Отклонить'),p.busy))+'</div></article>').join('');
+ return '<div class="rv-members-nav"><button type="button" data-rv-members-view="home">'+t('Back to kingdom','Назад в королевство')+'</button><button type="button" data-rv-members-refresh '+(p.busy?'disabled':'')+'>'+t('Refresh','Обновить')+'</button></div><h1>'+title+'</h1><p class="rv-note">'+description+'</p>'+(p.error?'<p role="alert" class="error">'+esc(rvError(p.error))+'</p>':'')+(p.busy?'<p role="status">'+t('Updating…','Обновление…')+'</p>':'')+'<div class="rv-members-list">'+(rows||(!p.busy&&!p.error?'<p class="rv-notice">'+t(send?'No eligible connections.':'No pending invitations.',send?'Нет подходящих контактов.':'Нет приглашений.')+'</p>':''))+'</div>';
+}
+async function rvInvitesAction(s,p,action,id){
+ let url,body;
+ if(action==='invite'&&p.view==='invite-send'&&s.kingdom?.role==='governor'&&p.invitations.some(i=>i.id===id&&!i.invitation_id)){
+  s.invitationNonces??=new Map();const key=s.kingdom.id+':'+id;let nonce=s.invitationNonces.get(key);
+  if(!nonce){try{nonce=crypto.randomUUID()}catch{p.error='network';rvPaint();return}s.invitationNonces.set(key,nonce)}
+  url='/roomverse/kingdoms/'+encodeURIComponent(s.kingdom.id)+'/invitations';body={target:id,nonce};
+ }else if(action==='revoke-invite'&&p.view==='invite-send'&&s.kingdom?.role==='governor'&&p.invitations.some(i=>i.invitation_id===id)){
+  url='/roomverse/kingdoms/'+encodeURIComponent(s.kingdom.id)+'/invitations/'+encodeURIComponent(id);body={action:'revoke'};
+ }else if(['accept-invite','decline-invite'].includes(action)&&p.view==='invites'){
+  const i=p.invitations.find(x=>x.id===id);if(!i)return;
+  url='/roomverse/kingdoms/'+encodeURIComponent(i.kingdom_id)+'/invitations/'+encodeURIComponent(id);body={action:action==='accept-invite'?'accept':'decline'};
+ }else return;
+ p.busy=true;p.error='';rvPaint();
+ try{
+  await api(url,body);
+  if(action==='invite')s.invitationNonces.delete(s.kingdom.id+':'+id);
+  p.busy=false;
+  if(rvMemberCurrent(s,p)){if(action==='accept-invite'){s.membershipPanel=null;await rvLoad(s)}else await rvMembersFetch(s,p)}
+ }catch(e){p.busy=false;if(rvMemberCurrent(s,p)){p.error=e.message;rvPaint()}}
+}
