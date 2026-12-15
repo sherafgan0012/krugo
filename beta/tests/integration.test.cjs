@@ -274,7 +274,7 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
         await call(G,buildPath+'/'+farm+'/complete',{},409);await call(B,buildPath+'/'+farm+'/complete',{},404);
         // Synthetic fixture: age the server clock values, never production data.
         await pool.query("UPDATE rv_buildings SET build_started_at=now()-interval '11 minutes',ready_at=now()-interval '1 minute' WHERE id=$1",[farm]);
-        assert.equal((await call(A,'/me')).kingdom.buildings[0].can_complete,true);
+        const readyFarm=(await call(A,'/me')).kingdom.buildings[0];assert.equal(readyFarm.can_complete,true);assert.equal(readyFarm.progress_pct,100);
         const completions=await Promise.all([call(A,buildPath+'/'+farm+'/complete',{}),call(G,buildPath+'/'+farm+'/complete',{})]);
         assert.ok(completions.every(x=>x.kingdom.xp===beforeBuild.xp+20));assert.equal((await call(A,'/me')).kingdom.buildings[0].status,'completed');
         await call(A,buildPath,{kind:'farm',slot:2,nonce:randomUUID()},409);await call(A,buildPath,{kind:'quarry',slot:1,nonce:randomUUID()},409);
@@ -286,6 +286,9 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
         assert.deepEqual((await call(A,'/me')).kingdom,finalBuild);
         const buildLedger=await pool.query('SELECT resource,sum(delta)::int AS total FROM rv_ledger WHERE kingdom_id=$1 GROUP BY resource',[kingdom.id]);assert.ok(buildLedger.rows.every(x=>x.total===finalBuild.treasury[x.resource]));
         assert.equal((await pool.query("SELECT count(*)::int AS n FROM rv_audit WHERE kingdom_id=$1 AND action='construction_completed'",[kingdom.id])).rows[0].n,2);
+        const ownBuilds=(await A.call('/api/account/export')).roomverse_construction;
+        assert.equal(ownBuilds.length,2);assert.ok(ownBuilds.every(b=>b.kingdom_id===kingdom.id&&b.status==='completed'&&!Object.hasOwn(b,'nonce')));
+        assert.deepEqual((await G.call('/api/account/export')).roomverse_construction,[]);
 
 
 
