@@ -273,6 +273,7 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       await B.call(ep,{action:'chess_resign',game_id:gid,ply:2,revision:2},409);
       const rank=await A.call(stats);assert.equal(rank.self.rating,1016);assert.equal(rank.self.wins,1);assert.equal(rank.leaderboard[0].id,a.id);assert.equal(rank.recent.length,1);assert.equal((await B.call(stats)).self.losses,1);
       const casual=(await A.call(ep,{action:'create',kind:'chess',timeControl:'unlimited',chessRules:{color:'white'}})).game;await B.call(ep,{action:'join',game_id:casual.id});await A.call(ep,{action:'start',game_id:casual.id});await B.call(ep,{action:'chess_resign',game_id:casual.id,ply:0});assert.equal((await A.call(stats)).self.rating,1016);
+      const history=await A.call('/api/chess/history');assert.ok(history.totals.games>=2);assert.ok(history.rows.some(m=>m.id===gid&&m.outcome==='win'));const archived=await A.call('/api/chess/history/'+gid);assert.deepEqual(archived.moves,['e2e4','e7e5']);assert.equal(archived.match.outcome,'win');await C.call('/api/chess/history/'+gid,undefined,404);assert.equal((await B.call('/api/chess/history/'+gid)).match.outcome,'loss');
     });
     await t.test('chat, unread markers, polls and plan changes',async()=>{
       await A.call(route(event,'messages'),{message:'Fictional hello'},201);
