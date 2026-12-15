@@ -186,7 +186,7 @@ async function rvGatherAction(s,p,action,id){
  try{
   const data=await api('/roomverse/kingdoms/'+encodeURIComponent(kingdomId)+'/actions',{resource:id,nonce});
   if(data?.kingdom?.id!==kingdomId||data?.result?.resource!==id||!Number.isInteger(data.result.amount)||!Number.isInteger(data.result.xp))throw Error('network');
-  s.gatherNonces.delete(key);
+  if(s.gatherNonces.get(key)===nonce)s.gatherNonces.delete(key);
   if(rvMemberCurrent(s,p)){s.kingdom=data.kingdom;p.receipt=data.result;p.selected=null}
  }catch(e){if(rvMemberCurrent(s,p)){if(rvAccessDenied(s,e))rvPaintEntries();else p.error=e.message}}
  finally{p.busy=false;if(rvMemberCurrent(s,p)||rvCurrent(s)&&rvOnPage()&&s.access===false)rvPaint()}
