@@ -18,7 +18,7 @@ function client(){let cookie='';return {async call(route,body,status=200){const 
 async function wait(){for(let i=0;i<100;i++){if(child.exitCode!==null)throw Error('Server exited');try{const r=await fetch(base+'/health');if(r.ok)return}catch{}await new Promise(r=>setTimeout(r,200))}throw Error('Server startup timed out')}
 test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
   const tables=await pool.query("SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema='public'");assert.equal(tables.rows[0].n,0,'Test DB must be empty; existing data is never deleted');
-  child=spawn(process.execPath,['server.js'],{cwd:path.resolve(__dirname,'..'),env:{...process.env,DATABASE_URL:database,BETA_ACCESS_CODE:code,ADMIN_ACCESS_CODE:adminCode,PORT:String(port),NODE_ENV:'test'},stdio:['ignore','inherit','inherit']});
+  child=spawn(process.execPath,['server.js'],{cwd:path.resolve(__dirname,'..'),env:{...process.env,DATABASE_URL:database,BETA_ACCESS_CODE:code,ADMIN_ACCESS_CODE:adminCode,PORT:String(port),NODE_ENV:'test',ROOMVERSE_ENABLED:'false',ROOMVERSE_PILOT_USER_IDS:''},stdio:['ignore','inherit','inherit']});
   try{
     await wait();
     const A=client(),B=client(),C=client(),admin=client();
@@ -46,6 +46,31 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       await A.call('/api/push/unsubscribe',{endpoint:subscription.endpoint});
       assert.deepEqual(await A.call('/api/push/status',{endpoint:subscription.endpoint}),{registered:false,active:false});
 
+    });
+    await t.test('ROOMVERSE disabled configuration and repeatable schema',async()=>{
+      await client().call('/api/roomverse/config',undefined,401);
+      assert.deepEqual(await A.call('/api/roomverse/config'),{enabled:false});
+      const rv=require('../roomverse'),{randomUUID}=require('node:crypto');
+      await rv.migrate(pool);
+      const id=randomUUID(),other=randomUUID(),op=randomUUID(),db=await pool.connect();
+      try{
+        await db.query('BEGIN');
+        const insert=async(k,slug)=>db.query("INSERT INTO rv_kingdoms(id,slug,name,visibility,language,emblem,founder_id,governor_id) VALUES($1,$2,'Fictional realm','invite','ru','oak',$3,$3)",[k,slug,a.id]);
+        await insert(id,'fictional-one');await insert(other,'fictional-two');
+        await db.query("INSERT INTO rv_members(kingdom_id,user_id,status,joined_at,role) VALUES($1,$2,'citizen',now(),'governor')",[id,a.id]);
+        await db.query("INSERT INTO rv_resources(kingdom_id,gold,food,wood,stone) VALUES($1,200,200,200,150)",[id]);
+        await db.query("INSERT INTO rv_ledger(id,kingdom_id,resource,delta,reason,operation_id) VALUES($1,$2,'gold',200,'founding',$3)",[randomUUID(),id,op]);
+        const reject=async(sql,args,code)=>{await db.query('SAVEPOINT rv_check');await assert.rejects(db.query(sql,args),e=>e.code===code);await db.query('ROLLBACK TO SAVEPOINT rv_check');await db.query('RELEASE SAVEPOINT rv_check')};
+        await reject("INSERT INTO rv_members(kingdom_id,user_id,status,joined_at) VALUES($1,$2,'citizen',now())",[other,a.id],'23505');
+        await reject('UPDATE rv_resources SET gold=-1 WHERE kingdom_id=$1',[id],'23514');
+        await reject("INSERT INTO rv_ledger(id,kingdom_id,resource,delta,reason,operation_id) VALUES($1,$2,'gold',200,'founding',$3)",[randomUUID(),id,op],'23505');
+        const room=randomUUID();
+        await db.query("INSERT INTO beta_events(id,title,city,category,capacity,host) VALUES($1,'Fictional room','All cities','discussion',6,$2)",[room,a.id]);
+        await db.query('INSERT INTO rv_room_links(event_id,kingdom_id) VALUES($1,$2)',[room,id]);
+        await db.query('DELETE FROM beta_events WHERE id=$1',[room]);
+        assert.equal((await db.query('SELECT gold FROM rv_resources WHERE kingdom_id=$1',[id])).rows[0].gold,200);
+        assert.equal((await db.query('SELECT count(*)::int AS n FROM rv_room_links WHERE event_id=$1',[room])).rows[0].n,0);
+      }finally{await db.query('ROLLBACK');db.release()}
     });
     await t.test('KruGo Live room lifecycle and access control',async()=>{
       const payload={title:'Fictional live game',topic:'games',duration:30,capacity:6,language:'ru',synthetic:true};
