@@ -1702,3 +1702,39 @@ body.room-focused .lv-screen .lv-media{max-height:48%;overflow:auto;overscroll-b
 .wp-audio-dialog .voice-controls{gap:7px;flex-wrap:wrap}
 .wp-audio-dialog .voice-controls button{min-height:40px}
 @media(max-width:680px){.wp-party-header{gap:5px}.wp-party-header>div:first-child small{display:none}.lv-party .wp-party-actions{gap:5px}.lv-party .wp-audio-button{width:34px;height:34px;min-width:34px}.lv-party #wp-games .lr-action{min-height:34px;padding:6px 9px}.lv-party #wp-games .lr-action svg{width:18px;height:18px}.lv-party .wp-seat-caption{margin-top:5px}.lv-party .wp-party-header{margin-bottom:7px}}
+
+/* Minimal room surface: horizontal host, five guest seats (six if host is offline),
+   one compact control row. Collapsing the seat display never stops audio. */
+.lv-screen .lv-party{--wp-tint:#27272c;--wp-deep:#202023;max-width:780px;width:calc(100% - 24px);margin:8px auto 6px;padding:12px;box-sizing:border-box;border:1px solid #ffffff0d;border-radius:16px;background:#202023;color:#fafafa}
+.lv-party[data-room-theme=violet]{background:#292430}.lv-party[data-room-theme=ocean]{background:#222b32}.lv-party[data-room-theme=ember]{background:#302624}
+.lv-screen .lv-media{background:var(--bg)}
+.wp-host-row{display:flex;align-items:center;gap:10px;min-width:0;margin:0 0 12px}
+.lv-party .wp-host-avatar{width:44px;height:44px;flex:none;border:2px solid #cba777;background:#62584a;color:#fff;font-size:18px;font-weight:700}
+.wp-host-copy{display:grid;gap:3px;flex:1;min-width:0}.wp-host-copy b{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wp-host-copy small{color:#aaaab1;font-size:11px}
+.wp-host-tag{font-size:10px;color:#e0c3a0;background:#ffffff0b;border:1px solid #cba77755;border-radius:20px;padding:4px 8px;white-space:nowrap}
+.wp-host-connected{display:grid;place-items:center;width:25px;height:25px;color:#91c8a9}.wp-host-connected svg{width:17px;height:17px}
+.lv-party .wp-seat-grid{grid-template-columns:repeat(var(--wp-seat-count,5),minmax(0,1fr));gap:5px;margin:0 0 9px;max-width:none}
+.lv-party .wp-seat-avatar{width:40px;height:40px;box-sizing:border-box;background:#29292f;border-color:#616169;color:#d0d0d7}
+.lv-party .wp-host-avatar{width:44px;height:44px;background:#62584a;border-color:#cba777;color:white}
+.lv-party .wp-occupied .wp-seat-avatar{border:1px solid #6f6f7a;background:#404047;color:white}
+.wp-seat-avatar .wp-profile-photo{width:100%;height:100%;font-size:12px;border-radius:50%;overflow:hidden}
+.wp-seat-avatar .wp-profile-photo img{width:100%;height:100%;object-fit:cover}
+.lv-party .wp-seat b{font-size:11px;color:#dedee4}.lv-party .wp-seat small{font-size:9px;color:#aaaab2}.lv-party .wp-unoccupied b{font-size:10px;color:#aaaab1}
+.lv-party .wp-seat-indicator{background:#28282e;border-color:#66666d}
+.lv-party .wp-seat-caption{font-size:10px;color:#aaaab1;margin:0 0 6px;line-height:1.25}.lv-party .wp-seat-caption:empty{display:none}
+.lv-party .wp-party-actions{display:flex;align-items:center;gap:6px;justify-content:space-between;margin:0;min-width:0;padding:7px 0 0;border-top:1px solid #ffffff12}
+.lv-party #liveaudio{flex:1;min-width:0}.lv-party .wp-audio-quick{gap:5px}
+.lv-party .wp-audio-button,.lv-party .wp-room-compact{width:36px;height:36px;min-width:36px;display:grid;place-items:center;background:#343439;color:#f6f6f8;border:0;border-radius:50%;padding:0;flex:none;box-shadow:none}
+.lv-party .wp-audio-button.wp-audio-pill{width:auto;display:flex;gap:6px;padding:0 10px;min-width:0;border-radius:20px;font-size:11px;white-space:nowrap}
+.lv-party .wp-audio-button.is-on{background:#28533f;color:#d9f6e5}
+.lv-party .wp-audio-button svg,.lv-party .wp-room-compact svg{width:18px;height:18px}
+.lv-party #wp-games .lr-action{min-height:36px;border:0;border-radius:20px;background:#343439;font-size:11px;padding:7px 10px}
+.lv-party #wp-games .lr-action svg{width:18px;height:18px}
+.lv-party[data-compact=true] .wp-seat-grid,.lv-party[data-compact=true] .wp-seat-caption{display:none}
+.lv-party[data-compact=true] .wp-host-row{margin-bottom:5px}
+.lv-party[data-compact=true] .wp-host-avatar{width:32px;height:32px}
+.lv-party[data-compact=true] .wp-room-compact svg{transform:rotate(180deg)}
+.lv-party[data-compact=true]{padding:8px 10px}
+.lv-screen .wp-chat-title{border-bottom:0;padding-top:5px}
+@media(max-width:680px){.lv-screen .lv-party{width:calc(100% - 18px);padding:10px;margin:6px auto 4px}.lv-party .wp-host-row{margin-bottom:9px}.lv-party .wp-seat-avatar{width:38px;height:38px}.lv-party .wp-host-avatar{width:42px;height:42px}.lv-party .wp-party-actions{gap:4px}.lv-party .wp-audio-quick{gap:4px}.lv-party .wp-audio-button,.lv-party .wp-room-compact{width:34px;height:34px;min-width:34px}.lv-party .wp-audio-button.wp-audio-pill{padding:0 7px}.lv-party #wp-games .lr-action{min-height:34px;padding:6px 8px}.lv-party[data-compact=true]{padding:7px 10px}.lv-party[data-compact=true] .wp-host-avatar{width:30px;height:30px}}
+@media(max-width:350px){.lv-party .wp-seat-avatar{width:32px;height:32px}.lv-party .wp-host-avatar{width:39px;height:39px}.lv-party .wp-audio-button.wp-audio-pill span{display:none}.lv-party .wp-audio-button.wp-audio-pill{width:34px;min-width:34px;padding:0;justify-content:center}.lv-party #wp-games .lr-action span{font-size:10px}}

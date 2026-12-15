@@ -1,9 +1,9 @@
 'use strict';
 // Only the public app shell is stored. Never cache authenticated API responses,
 // messages, user profiles, uploaded images, or any other private content.
-const CACHE='krugo-public-shell-445';
+const CACHE='krugo-public-shell-446';
 const SHELL='/';
-const ASSETS=['/telegram-ui.js?v=404','/yandex-ui.js?v=404','/chat-ui.js?v=419','/push-ui.js?v=404','/app-icon-192.png?v=5','/krugo-logo.webp?v=5','/app-icon-512.webp?v=5','/theme-init.js?v=404','/style.css?v=445','/discovery.js?v=344','/images.js?v=404','/media-ui.js?v=404','/chess-engine.js?v=436','/chess-bot.js?v=436','/chess-bot-worker.js?v=436','/games-ui.js?v=444','/game-art-chess.svg?v=404','/install-device.js?v=360','/pilot-ui.js?v=369','/live-ui.js?v=444','/live-art-all.svg?v=404','/live-art-following.svg?v=404','/live-art-social.svg?v=404','/live-art-games.svg?v=404','/live-art-quiz.svg?v=404','/live-art-language.svg?v=404','/live-audio-ui.js?v=445','/app.js?v=445'];
+const ASSETS=['/telegram-ui.js?v=404','/yandex-ui.js?v=404','/chat-ui.js?v=419','/push-ui.js?v=404','/app-icon-192.png?v=5','/krugo-logo.webp?v=5','/app-icon-512.webp?v=5','/theme-init.js?v=404','/style.css?v=446','/discovery.js?v=344','/images.js?v=404','/media-ui.js?v=404','/chess-engine.js?v=436','/chess-bot.js?v=436','/chess-bot-worker.js?v=436','/games-ui.js?v=444','/game-art-chess.svg?v=404','/install-device.js?v=360','/pilot-ui.js?v=369','/live-ui.js?v=444','/live-art-all.svg?v=404','/live-art-following.svg?v=404','/live-art-social.svg?v=404','/live-art-games.svg?v=404','/live-art-quiz.svg?v=404','/live-art-language.svg?v=404','/live-audio-ui.js?v=446','/app.js?v=446'];
 const publicRequest=url=>new Request(url,{credentials:'omit',cache:'reload',redirect:'error'});
 self.addEventListener('install',event=>event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll([SHELL,...ASSETS].map(publicRequest));await self.skipWaiting()})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('krugo-public-shell-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})()));

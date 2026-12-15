@@ -15,7 +15,7 @@ function register(app,pool,auth){
  }
  function getPeer(req,r){const p=r?.peers.get(req.body?.session);return p?.uid===req.user.id?p:null}
  function cleanRoom(r,a){for(const [id,p] of r.peers)if(!a.all.has(p.uid))r.peers.delete(id)}
- function snapshot(r,p,a){const peers=[...r.peers.values()].filter(x=>a.visible.has(x.uid)).map(x=>({id:x.id,alias:a.all.get(x.uid).alias,role:x.uid===a.host?'host':x.role,requested:x.requested,videoConsent:x.videoConsent===true,camera:x.uid===a.host&&x.camera===true,mine:x.id===p.id}));const allowedIds=new Set(peers.map(x=>x.id));const signals=p.queue.filter(x=>allowedIds.has(x.from)).map(({from,signal})=>({from,signal}));p.queue=[];return {session:p.id,peers,signals}}
+ function snapshot(r,p,a){const peers=[...r.peers.values()].filter(x=>a.visible.has(x.uid)).map(x=>({id:x.id,memberId:x.uid,alias:a.all.get(x.uid).alias,role:x.uid===a.host?'host':x.role,requested:x.requested,videoConsent:x.videoConsent===true,camera:x.uid===a.host&&x.camera===true,mine:x.id===p.id}));const allowedIds=new Set(peers.map(x=>x.id));const signals=p.queue.filter(x=>allowedIds.has(x.from)).map(({from,signal})=>({from,signal}));p.queue=[];return {session:p.id,peers,signals}}
  app.post('/api/live/audio/:id/join',auth,guard,async(req,res)=>{
   if(req.body?.consent!==true||req.body?.synthetic!==true)return res.status(403).json({error:'Confirm the audio test and peer-network privacy notice'});
   const a=await allowed(req.params.id,req.user.id);if(!a)return res.status(403).json({error:'Join an active live room first'});prune();
