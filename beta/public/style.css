@@ -1768,3 +1768,5 @@ button.ch-avatar-voice{pointer-events:auto;cursor:pointer}
 .ch-mini-mic{display:grid;place-items:center;width:44px;height:44px;flex:none;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--soft);color:var(--ink)}.ch-mini-mic.is-on{background:#28533f;color:#daf4e1}
 .chess-match-overlay .dialoghead [data-chess-minimize]{display:grid;place-items:center;margin-left:auto}
 .ch-mini-restore:focus-visible,.ch-mini-mic:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+.ch-mini-copy small:not(.ch-mini-turn){font-weight:500}.chess-match-overlay .dialoghead [data-chess-minimize]{min-width:40px;min-height:40px}
