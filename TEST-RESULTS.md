@@ -11,3 +11,5 @@
 - Native run https://github.com/sherafgan0012/krugo/actions/runs/49517254269 (fd625f0): integration completed successfully, including concurrent gathering cap, duplicate request, conflicting nonce, ledger sums and unauthorized requests. Layout in progress when last checked.
 - Supplemental JS callback execution: 4/4 session refresh, 18/18 ROOMVERSE domain (includes reward and cursor checks), 7/7 ROOMVERSE UI (includes plot validation and reward capacity). Syntax parsed changed scripts. These are supplemental; native CI is authoritative.
 - Additional changes c516e75/a0b88df/f89ea33: own export action records, retry nonce race, export scoping tests; exact candidate run pending/in progress. No manual screenshots inspected, no actual production database access.
+
+Latest code candidate f89ea33 (run 49517436514): native integration job passed, including npm run check and PostgreSQL integration with account export scoping tests. Layout job still in progress at last inspection. https://github.com/sherafgan0012/krugo/actions/runs/49517436514
