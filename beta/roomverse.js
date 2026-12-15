@@ -14,6 +14,7 @@ function levelForXp(xp){
  return LEVELS.reduce((level,threshold,i)=>xp>=threshold?i+1:level,1);
 }
 function utcDay(time){
+ if(!(time instanceof Date)&&typeof time!=='string'&&typeof time!=='number')throw new RangeError('Invalid time');
  const date=new Date(time);
  if(!Number.isFinite(date.getTime()))throw new RangeError('Invalid time');
  return date.toISOString().slice(0,10);
@@ -26,6 +27,8 @@ function pilotConfig(env=process.env){
 function allowed(user,config){
  return config.enabled&&user?.persistent===true&&typeof user.id==='string'&&config.ids.has(user.id);
 }
+// Stable local plots; this is not world-map ownership. All nine plots are buildable.
+const STARTER_PLOTS_SQL="(1,'forest'),(2,'meadow'),(3,'mountain'),(4,'forest'),(5,'meadow'),(6,'meadow'),(7,'meadow'),(8,'meadow'),(9,'mountain')";
 const SCHEMA=`
 CREATE TABLE IF NOT EXISTS rv_kingdoms (
  id uuid PRIMARY KEY,
@@ -44,6 +47,15 @@ CREATE TABLE IF NOT EXISTS rv_kingdoms (
  updated_at timestamptz NOT NULL DEFAULT now(),
  version integer NOT NULL DEFAULT 0 CHECK (version>=0)
 );
+CREATE TABLE IF NOT EXISTS rv_plots (
+ kingdom_id uuid NOT NULL REFERENCES rv_kingdoms(id),
+ slot smallint NOT NULL CHECK (slot BETWEEN 1 AND 9),
+ terrain text NOT NULL CHECK (terrain IN ('forest','meadow','mountain')),
+ PRIMARY KEY (kingdom_id,slot)
+);
+INSERT INTO rv_plots(kingdom_id,slot,terrain)
+ SELECT k.id,p.slot,p.terrain FROM rv_kingdoms k CROSS JOIN (VALUES ${STARTER_PLOTS_SQL}) AS p(slot,terrain)
+ ON CONFLICT (kingdom_id,slot) DO NOTHING;
 CREATE INDEX IF NOT EXISTS rv_kingdoms_discovery_idx ON rv_kingdoms (created_at DESC,id) WHERE status='active' AND visibility='public';
 CREATE TABLE IF NOT EXISTS rv_members (
  kingdom_id uuid NOT NULL REFERENCES rv_kingdoms(id),
@@ -178,7 +190,7 @@ function kingdomSlug(name,id){
 }
 function problem(status,code){return Object.assign(Error(code),{status,code})}
 async function ownKingdom(db,uid,id=null){
- const q=await db.query("SELECT k.id,k.slug,k.name,k.description,k.visibility,k.language,k.emblem,k.xp,k.level,k.version,m.role,(k.founder_id=$1) AS founder,r.gold,r.food,r.wood,r.stone FROM rv_members m JOIN rv_kingdoms k ON k.id=m.kingdom_id JOIN rv_resources r ON r.kingdom_id=k.id WHERE m.user_id=$1 AND m.status='citizen' AND k.status='active' AND ($2::uuid IS NULL OR k.id=$2)",[uid,id]);
+ const q=await db.query("SELECT k.id,k.slug,k.name,k.description,k.visibility,k.language,k.emblem,k.xp,k.level,k.version,m.role,(k.founder_id=$1) AS founder,r.gold,r.food,r.wood,r.stone,COALESCE((SELECT jsonb_agg(jsonb_build_object('slot',p.slot,'terrain',p.terrain) ORDER BY p.slot) FROM rv_plots p WHERE p.kingdom_id=k.id),'[]'::jsonb) AS plots FROM rv_members m JOIN rv_kingdoms k ON k.id=m.kingdom_id JOIN rv_resources r ON r.kingdom_id=k.id WHERE m.user_id=$1 AND m.status='citizen' AND k.status='active' AND ($2::uuid IS NULL OR k.id=$2)",[uid,id]);
  const row=q.rows[0];if(!row)return null;
  const {gold,food,wood,stone,...kingdom}=row;
  return {...kingdom,treasury:{gold,food,wood,stone}};
@@ -211,6 +223,7 @@ async function foundKingdom(pool,uid,input){
   const id=randomUUID(),operation=randomUUID();
   await c.query('INSERT INTO rv_kingdoms(id,slug,name,description,visibility,language,emblem,founder_id,governor_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$8)',[id,kingdomSlug(data.name,id),data.name,data.description,data.visibility,data.language,data.emblem,uid]);
   await c.query("INSERT INTO rv_members(kingdom_id,user_id,status,joined_at,role) VALUES($1,$2,'citizen',now(),'governor')",[id,uid]);
+  await c.query("INSERT INTO rv_plots(kingdom_id,slot,terrain) SELECT $1,p.slot,p.terrain FROM (VALUES "+STARTER_PLOTS_SQL+") AS p(slot,terrain)",[id]);
   const {gold,food,wood,stone}=DEFAULTS.treasury;
   await c.query('INSERT INTO rv_resources(kingdom_id,gold,food,wood,stone) VALUES($1,$2,$3,$4,$5)',[id,gold,food,wood,stone]);
   for(const [resource,amount] of Object.entries(DEFAULTS.treasury)){
@@ -453,6 +466,20 @@ async function governorInvitations(db,uid,id,config){
  const q=await db.query("SELECT u.id,u.alias,i.id AS invitation_id FROM beta_users u JOIN beta_connections c ON c.low_id=LEAST(u.id,$2) AND c.high_id=GREATEST(u.id,$2) AND c.status='accepted' LEFT JOIN rv_invitations i ON i.kingdom_id=$1 AND i.user_id=u.id AND i.status='pending' WHERE u.id<>$2 AND EXISTS (SELECT 1 FROM rv_kingdoms k JOIN rv_members m ON m.kingdom_id=k.id AND m.user_id=k.governor_id WHERE k.id=$1 AND k.status='active' AND k.governor_id=$2 AND m.status='citizen' AND m.role='governor') AND u.id=ANY($3::text[]) AND u.username IS NOT NULL AND u.suspended_at IS NULL AND u.account_deleted_at IS NULL AND NOT EXISTS (SELECT 1 FROM rv_members m WHERE m.user_id=u.id AND (m.status='citizen' OR (m.status='departed' AND m.departed_at>now()-interval '24 hours') OR (m.status='suspended' AND m.kingdom_id=$1))) AND NOT EXISTS (SELECT 1 FROM beta_blocks b JOIN rv_kingdoms k ON k.id=$1 WHERE (b.user_id=u.id AND (b.target_id=k.founder_id OR b.target_id=k.governor_id OR EXISTS (SELECT 1 FROM rv_members m WHERE m.kingdom_id=k.id AND m.user_id=b.target_id AND m.status='citizen'))) OR (b.target_id=u.id AND (b.user_id=k.founder_id OR b.user_id=k.governor_id OR EXISTS (SELECT 1 FROM rv_members m WHERE m.kingdom_id=k.id AND m.user_id=b.user_id AND m.status='citizen')))) ORDER BY u.alias,u.id LIMIT 100",[id,uid,Array.from(config.ids)]);
  return {candidates:q.rows};
 }
+// Member-restricted ledger with stable keyset pagination. Resolve cursor only in the same kingdom.
+function ledgerInput(query={}){
+ if(!query||typeof query!=='object'||Array.isArray(query)||Object.keys(query).some(k=>!['limit','after'].includes(k)))return null;
+ const raw=query.limit===undefined?'20':query.limit,after=query.after===undefined?null:query.after;
+ if(typeof raw!=='string'||!/^[1-9]\d?$/.test(raw)||Number(raw)>50||after!==null&&(typeof after!=='string'||!UUID.test(after)))return null;
+ return {limit:Number(raw),after:after?.toLowerCase()||null};
+}
+async function ownLedger(db,uid,id,query){
+ const options=ledgerInput(query);if(!options||!validKingdom(id))throw problem(400,'invalid_ledger');
+ const {limit,after}=options;
+ const result=await db.query("SELECT CASE WHEN $3::uuid IS NULL THEN true ELSE anchor.id IS NOT NULL END AS valid_cursor,COALESCE((SELECT jsonb_agg(to_jsonb(l) ORDER BY l.created_at DESC,l.id DESC) FROM (SELECT x.id,x.resource,x.delta,x.reason,x.created_at FROM rv_ledger x WHERE x.kingdom_id=k.id AND ($3::uuid IS NULL OR (x.created_at,x.id)<(anchor.created_at,anchor.id)) ORDER BY x.created_at DESC,x.id DESC LIMIT $4) l),'[]'::jsonb) AS entries FROM rv_kingdoms k JOIN rv_members m ON m.kingdom_id=k.id AND m.user_id=$1 AND m.status='citizen' LEFT JOIN rv_ledger anchor ON anchor.kingdom_id=k.id AND anchor.id=$3 WHERE k.id=$2 AND k.status='active'",[uid,id,after,limit+1]);
+ const row=result.rows[0];if(!row)throw problem(404,'kingdom_unavailable');if(!row.valid_cursor)throw problem(400,'invalid_ledger');
+ const entries=row.entries.slice(0,limit);return {entries,nextCursor:row.entries.length>limit?entries.at(-1).id:null};
+}
 function register(app,pool,auth,config=pilotConfig()){
  const guard=(req,res,next)=>allowed(req.user,config)?next():res.status(404).json({error:'roomverse_unavailable'});
  app.get('/api/roomverse/config',auth,(req,res)=>res.json({enabled:allowed(req.user,config)}));
@@ -460,6 +487,7 @@ function register(app,pool,auth,config=pilotConfig()){
  app.get('/api/roomverse/kingdoms',auth,guard,async(req,res)=>{try{res.json(await discoverKingdoms(pool,req.user.id,req.query))}catch(e){if(e.status)return res.status(e.status).json({error:e.code});throw e}});
 
  const handle=fn=>async(req,res)=>{try{await fn(req,res)}catch(e){if(e.status)return res.status(e.status).json({error:e.code});if(e.code==='23505')return res.status(409).json({error:'membership_conflict'});throw e}};
+ app.get('/api/roomverse/kingdoms/:id/ledger',auth,guard,handle(async(req,res)=>res.json(await ownLedger(pool,req.user.id,req.params.id,req.query))));
  app.get('/api/roomverse/applications',auth,guard,handle(async(req,res)=>res.json(await ownApplications(pool,req.user.id))));
 
  app.get('/api/roomverse/invitations',auth,guard,handle(async(req,res)=>res.json(await ownInvitations(pool,req.user.id,config))));
@@ -475,4 +503,4 @@ function register(app,pool,auth,config=pilotConfig()){
   catch(e){if(e.status)return res.status(e.status).json({error:e.code});if(e.code==='23505')return res.status(409).json({error:'kingdom_conflict'});throw e}
  });
 }
-module.exports={DEFAULTS,LEVELS,EMBLEMS,levelForXp,utcDay,pilotConfig,allowed,migrate,register,foundingInput,kingdomSlug,foundKingdom,ownKingdom,discoveryInput,discoverKingdoms,applicationInput,decisionInput,applyCitizenship,decideCitizenship,leaveInput,leaveKingdom,accountDeleted,invitationInput,invitationDecision,sendInvitation,decideInvitation};
+module.exports={ledgerInput,ownLedger,DEFAULTS,LEVELS,EMBLEMS,levelForXp,utcDay,pilotConfig,allowed,migrate,register,foundingInput,kingdomSlug,foundKingdom,ownKingdom,discoveryInput,discoverKingdoms,applicationInput,decisionInput,applyCitizenship,decideCitizenship,leaveInput,leaveKingdom,accountDeleted,invitationInput,invitationDecision,sendInvitation,decideInvitation};
