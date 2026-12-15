@@ -21,12 +21,13 @@ const server=createServer(async(req,res)=>{const u=new URL(req.url,'http://local
  for(const width of [320,393,768,1280])for(const language of ['ru','en'])for(const palette of ['orange','cream','premium']){
   const context=await browser.newContext({viewport:{width,height:800},isMobile:width<500,hasTouch:width<500,deviceScaleFactor:width<500?2:1,serviceWorkers:'block',reducedMotion:'reduce'});
   await context.addInitScript(({language,palette})=>{localStorage.setItem('krugo.beta.lang',language);localStorage.setItem('krugo.beta.palette.v3',palette)},{language,palette});
-  const page=await context.newPage(),errors=[],requests=[];let kingdom=null,applications=[],queue=[{id:'00000000-0000-4000-8000-000000000003',alias:'Fictional <citizen>'}];const realm={id:'00000000-0000-4000-8000-000000000002',name:'Fictional public realm',description:'Synthetic discovery',level:1,citizens:1,emblem:'oak'};
+  const page=await context.newPage(),errors=[],requests=[];let kingdom=null,applications=[],departures=[],queue=[{id:'00000000-0000-4000-8000-000000000003',alias:'Fictional <citizen>'}];const realm={id:'00000000-0000-4000-8000-000000000002',name:'Fictional public realm',description:'Synthetic discovery',level:1,citizens:1,emblem:'oak'};
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/api/roomverse/**',async route=>{
    const request=route.request(),pathname=new URL(request.url()).pathname;
    if(pathname.endsWith('/config'))return route.fulfill({json:{enabled:true}});
    if(pathname.endsWith('/me'))return route.fulfill({json:{kingdom}});
+   if(kingdom&&pathname==='/api/roomverse/kingdoms/'+kingdom.id+'/leave'){const body=request.postDataJSON();departures.push(body);assert.equal(body.confirm,true);if(departures.length===1)return route.fulfill({status:503,json:{error:'network'}});kingdom=null;return route.fulfill({json:{left:true}})}
    if(pathname.endsWith('/kingdoms')&&request.method()==='GET')return route.fulfill({json:{kingdoms:[realm],nextCursor:null}});
    if(pathname==='/api/roomverse/applications')return route.fulfill({json:{applications}});
    if(pathname==='/api/roomverse/kingdoms/'+realm.id+'/applications'&&request.method()==='POST'){const body=request.postDataJSON();applications=[{id:body.nonce,kingdom_id:realm.id,status:'pending'}];return route.fulfill({status:201,json:{application:applications[0]}})}
@@ -85,9 +86,15 @@ const server=createServer(async(req,res)=>{const u=new URL(req.url,'http://local
   await page.locator('[data-rv-members-view="home"]').click();await page.locator('[data-rv-name]').waitFor();
   await page.locator('[data-rv-refresh]').click();await page.locator('[data-rv-name]').waitFor();
   assert.equal(await page.locator('[data-rv-resource="gold"] b').textContent(),'200');
+  await page.locator('[data-rv-members-view="leave"]').click();await fit('departure confirmation');
+  await page.locator('[data-rv-members-view="home"]').click();await page.locator('[data-rv-name]').waitFor();assert.equal(departures.length,0);
+  await page.locator('[data-rv-members-view="leave"]').click();
+  await page.locator('[data-rv-members-action="leave"]').click();await page.locator('#rv-page [role="alert"]').waitFor();
+  await page.locator('[data-rv-members-action="leave"]').click();await page.locator('#rv-found').waitFor();
+  assert.equal(departures.length,2);assert.deepEqual(departures[0],departures[1]);assert.match(departures[0].nonce,/^[a-f0-9-]{36}$/);
   await page.locator('[data-rv-back]').click();await page.locator('#messageinput').waitFor();
   assert.equal(await page.locator('#messageinput').inputValue(),'Fictional unsent draft');
   assert.deepEqual(errors,[]);await context.close();
-  console.log('PASS ROOMVERSE '+width+' '+language+' '+palette+' discovery, application, withdrawal, founding, retry, treasury, approval, return draft');
+  console.log('PASS ROOMVERSE '+width+' '+language+' '+palette+' discovery, application, withdrawal, founding, retry, treasury, approval, departure, return draft');
  }
 }catch(e){console.error(e);process.exitCode=1}finally{if(browser)await browser.close();server.close()}})();
