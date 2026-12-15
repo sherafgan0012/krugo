@@ -11,7 +11,9 @@ test('playtest defaults and XP boundaries',()=>{
 test('UTC calendar boundary is independent of offset',()=>{
  assert.equal(rv.utcDay('2026-12-15T00:01:00+03:00'),'2026-12-14');
  assert.equal(rv.utcDay('2026-12-14T23:59:00-03:00'),'2026-12-15');
- assert.throws(()=>rv.utcDay('invalid'),RangeError);
+ assert.equal(rv.utcDay(0),'1970-01-01');
+ assert.equal(rv.utcDay(new Date('2026-12-15T00:00:00Z')),'2026-12-15');
+ for(const value of [null,false,true,undefined,[],{},{valueOf:()=>0},NaN,Infinity,'invalid','',new Date(NaN)])assert.throws(()=>rv.utcDay(value),RangeError);
 });
 test('flag fails closed; explicit persistent-account allowlist is required',()=>{
  const user={id:'pilot-a',persistent:true};
