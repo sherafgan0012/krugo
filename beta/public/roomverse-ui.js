@@ -39,7 +39,7 @@ function rvMount(){
  if(rvOnPage()&&s.access===true&&s.status==='loading'&&!s.loadBusy)rvLoad(s);
 }
 function rvError(code){
- const labels={daily_actions_exhausted:['All daily actions are used. Refresh your kingdom.','Все действия использованы. Обновите королевство.'],resource_capacity:['This resource is at capacity.','Достигнут предел ресурса.'],invalid_action:['This action is invalid.','Недопустимое действие.'],invalid_ledger:['Refresh the transaction history.','Обновите историю операций.'],invalid_kingdom:['Check your kingdom name, description and options.','Проверьте название, описание и настройки королевства.'],room_host_required:['The room is no longer available for linking. Uncheck the room option and try again.','Комната недоступна для привязки. Снимите отметку привязки и повторите.'],room_already_linked:['This room already has a linked kingdom.','У комнаты уже есть королевство.'],already_citizen:['You already belong to a kingdom. Refresh your kingdom.','Вы уже состоите в королевстве. Обновите данные.'],citizenship_cooldown:['Please wait 24 hours after leaving your previous kingdom.','После выхода из королевства подождите 24 часа.'],roomverse_unavailable:['The private pilot is unavailable.','Закрытый тест недоступен.'],account_unavailable:['Sign in again to continue.','Войдите снова, чтобы продолжить.'],nonce_conflict:['This request has changed. Refresh your kingdom before retrying.','Запрос изменился. Обновите данные королевства.'],kingdom_conflict:['Your kingdom state changed. Refresh and try again.','Данные королевства изменились. Обновите и повторите.'],kingdom_full:['This kingdom is full.','Королевство заполнено.'],application_pending:['Your application is already pending. Refresh the list.','Заявка уже на рассмотрении. Обновите список.'],application_resolved:['The application has already been resolved.','Решение по заявке уже принято.'],application_unavailable:['The application is unavailable.','Заявка недоступна.'],membership_unavailable:['The membership is unavailable.','Гражданство недоступно.'],kingdom_unavailable:['The kingdom is unavailable.','Королевство недоступно.'],application_limit:['Too many pending applications.','Слишком много заявок.'],invitation_pending:['An invitation is already pending. Refresh the list.','Приглашение уже отправлено. Обновите список.'],invitation_resolved:['The invitation has already been resolved.','Решение по приглашению уже принято.'],invitation_unavailable:['The invitation is unavailable.','Приглашение недоступно.'],invitation_limit:['Too many pending invitations.','Слишком много приглашений.']};
+ const labels={profession_cooldown:['You can change your profession after seven days.','Профессию можно сменить через семь дней.'],invalid_profession:['Choose a supported profession.','Выберите доступную профессию.'],daily_actions_exhausted:['All daily actions are used. Refresh your kingdom.','Все действия использованы. Обновите королевство.'],resource_capacity:['This resource is at capacity.','Достигнут предел ресурса.'],invalid_action:['This action is invalid.','Недопустимое действие.'],invalid_ledger:['Refresh the transaction history.','Обновите историю операций.'],invalid_kingdom:['Check your kingdom name, description and options.','Проверьте название, описание и настройки королевства.'],room_host_required:['The room is no longer available for linking. Uncheck the room option and try again.','Комната недоступна для привязки. Снимите отметку привязки и повторите.'],room_already_linked:['This room already has a linked kingdom.','У комнаты уже есть королевство.'],already_citizen:['You already belong to a kingdom. Refresh your kingdom.','Вы уже состоите в королевстве. Обновите данные.'],citizenship_cooldown:['Please wait 24 hours after leaving your previous kingdom.','После выхода из королевства подождите 24 часа.'],roomverse_unavailable:['The private pilot is unavailable.','Закрытый тест недоступен.'],account_unavailable:['Sign in again to continue.','Войдите снова, чтобы продолжить.'],nonce_conflict:['This request has changed. Refresh your kingdom before retrying.','Запрос изменился. Обновите данные королевства.'],kingdom_conflict:['Your kingdom state changed. Refresh and try again.','Данные королевства изменились. Обновите и повторите.'],kingdom_full:['This kingdom is full.','Королевство заполнено.'],application_pending:['Your application is already pending. Refresh the list.','Заявка уже на рассмотрении. Обновите список.'],application_resolved:['The application has already been resolved.','Решение по заявке уже принято.'],application_unavailable:['The application is unavailable.','Заявка недоступна.'],membership_unavailable:['The membership is unavailable.','Гражданство недоступно.'],kingdom_unavailable:['The kingdom is unavailable.','Королевство недоступно.'],application_limit:['Too many pending applications.','Слишком много заявок.'],invitation_pending:['An invitation is already pending. Refresh the list.','Приглашение уже отправлено. Обновите список.'],invitation_resolved:['The invitation has already been resolved.','Решение по приглашению уже принято.'],invitation_unavailable:['The invitation is unavailable.','Приглашение недоступно.'],invitation_limit:['Too many pending invitations.','Слишком много приглашений.']};
  const pair=labels[code]||['Could not complete the request. Check your connection and try again.','Не удалось выполнить запрос. Проверьте соединение и повторите.'];return t(pair[0],pair[1]);
 }
 // Original landscape schematic: preview, not persisted territory or constructed buildings.
@@ -70,7 +70,7 @@ function rvPageContent(){
   const title='<div class="rv-hero">'+rvShield(k.emblem)+'<div><small>'+t(stage[1],stage[2])+' · '+t(k.role==='governor'?'Governor':'Citizen',k.role==='governor'?'Губернатор':'Гражданин')+'</small><h1 data-rv-name>'+esc(k.name)+'</h1>'+(k.description?'<p>'+esc(k.description)+'</p>':'')+'</div></div>';
   const progress='<section class="rv-progress"><div><b>'+t('Civilization level','Уровень цивилизации')+' '+level+'</b><small>'+xp+' XP'+(next?' / '+next[0]+' XP':'')+'</small></div><progress aria-label="'+t('Civilization progression','Развитие цивилизации')+'" max="'+(next?next[0]-stage[0]:1)+'" value="'+(next?Math.min(next[0]-stage[0],Math.max(0,xp-stage[0])):1)+'"></progress></section>';
   const treasury='<h2>'+t('Treasury','Казна')+'</h2><div class="rv-treasury">'+Object.entries(rvResources).map(([id,[en,ru,icon]])=>'<div class="rv-resource" data-rv-resource="'+id+'"><span class="rv-resource-icon rv-'+id+'">'+rvGlyph(icon)+'</span><div><small>'+t(en,ru)+'</small><b>'+Math.max(0,Number(k.treasury?.[id])||0).toLocaleString(lang==='ru'?'ru-RU':'en-GB')+'</b></div></div>').join('')+'</div>';
-  return frame(title+rvTerrainPreview(k.plots)+progress+treasury+rvGatherEntry(k)+'<button type="button" class="rv-refresh" data-rv-members-view="ledger">'+t('Treasury history','История казны')+' ›</button>'+rvMembershipNav(s)+'<p class="rv-note">'+t('Your kingdom and treasury are saved independently of live rooms. Building construction and passive production are not available yet.','Королевство и казна сохраняются независимо от эфиров. Строительство и пассивное производство пока недоступны.')+'</p><button type="button" class="rv-refresh" data-rv-refresh>'+t('Refresh kingdom','Обновить королевство')+'</button>');
+  return frame(title+rvTerrainPreview(k.plots)+progress+treasury+rvProfessionEntry(k)+rvGatherEntry(k)+'<button type="button" class="rv-refresh" data-rv-members-view="ledger">'+t('Treasury history','История казны')+' ›</button>'+rvMembershipNav(s)+'<p class="rv-note">'+t('Your kingdom and treasury are saved independently of live rooms. Building construction and passive production are not available yet.','Королевство и казна сохраняются независимо от эфиров. Строительство и пассивное производство пока недоступны.')+'</p><button type="button" class="rv-refresh" data-rv-refresh>'+t('Refresh kingdom','Обновить королевство')+'</button>');
  }
  const d=s.draft,locked=s.submitting;
  const options=(values,current)=>values.map(([id,en,ru])=>'<option value="'+id+'" '+(current===id?'selected':'')+'>'+t(en,ru)+'</option>').join('');
@@ -87,7 +87,7 @@ async function rvLoad(s){
  finally{s.loadBusy=false}
 }
 function rvSetRoom(s,room){const next=room||null;if(s.room!==next||!next)s.draft.attach=false;s.room=next}
-function rvAccessDenied(s,e){if(e?.status!==401&&!(e?.status===404&&e.message==='roomverse_unavailable'))return false;s.access=false;s.kingdom=null;s.attempt=null;s.membershipPanel=null;s.applicationNonces?.clear();s.invitationNonces?.clear();s.gatherNonces?.clear();s.draft.attach=false;s.status='idle';s.error='';return true}
+function rvAccessDenied(s,e){if(e?.status!==401&&!(e?.status===404&&e.message==='roomverse_unavailable'))return false;s.access=false;s.kingdom=null;s.attempt=null;s.membershipPanel=null;s.applicationNonces?.clear();s.invitationNonces?.clear();s.gatherNonces?.clear();s.professionNonces?.clear();s.draft.attach=false;s.status='idle';s.error='';return true}
 function rvOpen(room){
  const s=rvEnsure();if(!s||s.access!==true)return;
  const e=room?get(room):null;if(room&&(!e?.joined||!e.host||!e.live_topic))return;
@@ -139,6 +139,7 @@ function rvMemberButton(action,id,label,disabled){
 }
 function rvMembershipHTML(s){
  const p=s.membershipPanel,discover=p.view==='discover',queue=p.view==='queue';
+ if(p.view==='profession')return rvProfessionHTML(s,p);
  if(p.view==='gather')return rvGatherHTML(s,p);
  if(p.view==='ledger')return rvLedgerHTML(p);
  if(['invites','invite-send'].includes(p.view))return rvInvitesHTML(s,p);
@@ -158,6 +159,39 @@ function rvMembershipHTML(s){
  return '<div class="rv-members-nav"><button type="button" data-rv-members-view="home">'+t('Back to kingdom','Назад в королевство')+'</button><button type="button" data-rv-members-refresh '+(p.busy?'disabled':'')+'>'+t('Refresh','Обновить')+'</button></div><h1>'+title+'</h1>'+search+(p.error?'<p role="alert" class="error">'+esc(rvError(p.error))+'</p>':'')+(p.busy?'<p role="status">'+t('Updating…','Обновление…')+'</p>':'')+'<div class="rv-members-list">'+(rows||(!p.busy&&!p.error?'<p class="rv-notice">'+t('Nothing to display.','Нет записей.')+'</p>':''))+'</div>'+(discover&&p.next?'<button data-rv-members-more '+(p.busy?'disabled':'')+'>'+t('Load more','Загрузить ещё')+'</button>':'');
 }
 const rvMemberCurrent=(s,p)=>rvCurrent(s)&&rvOnPage()&&s.membershipPanel===p;
+const rvProfessions=Object.freeze({
+ farmer:['Farmer','Фермер','food','Grow food for the kingdom.','Выращивайте продовольствие для королевства.'],
+ miner:['Miner','Шахтёр','stone','Extract stone for future construction.','Добывайте камень для будущего строительства.'],
+ woodcutter:['Woodcutter','Лесоруб','wood','Supply timber for your settlement.','Заготавливайте древесину для поселения.'],
+ merchant:['Merchant','Торговец','gold','Gather gold for the treasury.','Пополняйте казну золотом.']
+});
+function rvProfessionEntry(k){
+ if(typeof k?.profession_can_change!=='boolean')return '';
+ const current=Object.hasOwn(rvProfessions,k.profession)?rvProfessions[k.profession]:null;
+ return '<div class="rv-gather-entry rv-profession-entry"><div><b>'+t('Your profession','Ваша профессия')+'</b><small data-rv-profession-name>'+ (current?t(current[0],current[1]):t('Not selected','Не выбрана'))+' · '+t('Reputation','Репутация')+' '+Math.max(0,Number(k.reputation)||0)+'</small></div><button type="button" class="rv-refresh" data-rv-members-view="profession">'+t('Professions','Профессии')+' ›</button></div>';
+}
+function rvProfessionHTML(s,p){
+ const k=s.kingdom,current=k.profession,chosen=p.selected,allowed=k.profession_can_change===true;
+ const until=new Date(Date.parse(k.profession_changed_at)+168*3600000);
+ const cooldown=allowed?'':t('Next change: ','Следующая смена: ')+(Number.isFinite(until.getTime())?until.toLocaleString(lang==='ru'?'ru-RU':'en-GB') : t('Refresh your kingdom','Обновите королевство'));
+ const cards=Object.entries(rvProfessions).map(([id,[en,ru,resource,descEn,descRu]])=>{const [resEn,resRu,icon]=rvResources[resource];return '<button type="button" class="rv-profession-card" data-rv-members-action="profession-select" data-rv-members-id="'+id+'" aria-pressed="'+(chosen===id)+'" '+(p.busy||!allowed||current===id?'disabled':'')+'><span class="rv-resource-icon rv-'+resource+'">'+rvGlyph(icon)+'</span><span class="rv-profession-copy"><b>'+t(en,ru)+(current===id?' · '+t('Current','Текущая'):'')+'</b><small>'+t(descEn,descRu)+'</small><strong>+5 '+t(resEn,resRu)+' / '+t('action','действие')+'</strong></span></button>'}).join('');
+ return '<div class="rv-members-nav"><button type="button" data-rv-members-view="home">'+t('Back to kingdom','Назад в королевство')+'</button></div><h1>'+t('Choose your profession','Выберите профессию')+'</h1><p class="rv-note">'+t('First choice is free. Changing profession is limited to once every seven days, even if you join another kingdom. Governor is a separate role.','Первый выбор бесплатный. Смена профессии доступна раз в семь дней, даже при переходе в другое королевство. Губернатор — отдельная роль.')+'</p>'+(cooldown?'<p class="rv-notice" data-rv-profession-cooldown>'+esc(cooldown)+'</p>':'')+'<div class="rv-profession-grid">'+cards+'</div>'+(allowed&&Object.hasOwn(rvProfessions,chosen)&&chosen!==current?'<button type="button" class="primary" data-rv-members-action="profession-confirm" data-rv-members-id="'+chosen+'" '+(p.busy?'disabled':'')+'>'+t(p.busy?'Saving…':'Confirm profession',p.busy?'Сохранение…':'Подтвердить профессию')+'</button>':'')+(p.receipt?'<p class="rv-notice" data-rv-profession-receipt role="status">'+t('Profession saved.','Профессия сохранена.')+'</p>':'')+(p.error?'<p role="alert" class="error">'+esc(rvError(p.error))+'</p>':'');
+}
+async function rvProfessionAction(s,p,action,id){
+ if(p.view!=='profession'||!s.kingdom||!Object.hasOwn(rvProfessions,id)||s.kingdom.profession_can_change!==true||s.kingdom.profession===id)return;
+ if(action==='profession-select'){p.selected=id;p.error='';rvPaint();return}
+ if(action!=='profession-confirm'||p.selected!==id)return;
+ const kingdomId=s.kingdom.id,key=kingdomId+':'+id;s.professionNonces??=new Map();let nonce=s.professionNonces.get(key);
+ if(!nonce){try{nonce=crypto.randomUUID()}catch{p.error='network';rvPaint();return}s.professionNonces.set(key,nonce)}
+ p.busy=true;p.error='';rvPaint();
+ try{
+  const data=await api('/roomverse/kingdoms/'+encodeURIComponent(kingdomId)+'/profession',{profession:id,nonce});
+  if(data?.kingdom?.id!==kingdomId||data?.result?.profession!==id)throw Error('network');
+  if(s.professionNonces.get(key)===nonce)s.professionNonces.delete(key);
+  if(rvMemberCurrent(s,p)){s.kingdom=data.kingdom;p.selected=null;p.receipt=true}
+ }catch(e){if(rvMemberCurrent(s,p)){if(rvAccessDenied(s,e))rvPaintEntries();else p.error=e.message}}
+ finally{p.busy=false;if(rvMemberCurrent(s,p)||rvCurrent(s)&&rvOnPage()&&s.access===false)rvPaint()}
+}
 function rvGatherRemaining(k){
  return Number.isInteger(k?.actions_used)&&k.actions_used>=0?Math.max(0,3-k.actions_used):null;
 }
@@ -226,11 +260,12 @@ async function rvMembersFetch(s,p,append=false){
 function rvMembersView(view){
  const s=rvState;if(!rvCurrent(s)||!rvOnPage()||s.submitting)return;
  if(view==='home'){s.membershipPanel=null;rvLoad(s);return}
- if(!['discover','own','queue','leave','invites','invite-send','ledger','gather'].includes(view)||view==='discover'&&s.kingdom||view==='queue'&&s.kingdom?.role!=='governor'||['leave','ledger','gather'].includes(view)&&!s.kingdom||view==='invite-send'&&s.kingdom?.role!=='governor')return;
- const p={view,query:'',kingdoms:[],applications:[],invitations:[],entries:[],next:null,busy:false,error:''};s.membershipPanel=p;if(['leave','gather'].includes(view))rvPaint();else rvMembersFetch(s,p);
+ if(!['discover','own','queue','leave','invites','invite-send','ledger','gather','profession'].includes(view)||view==='discover'&&s.kingdom||view==='queue'&&s.kingdom?.role!=='governor'||['leave','ledger','gather','profession'].includes(view)&&!s.kingdom||view==='invite-send'&&s.kingdom?.role!=='governor')return;
+ const p={view,query:'',kingdoms:[],applications:[],invitations:[],entries:[],next:null,busy:false,error:''};s.membershipPanel=p;if(['leave','gather','profession'].includes(view))rvPaint();else rvMembersFetch(s,p);
 }
 async function rvMembersAction(action,id){
  const s=rvState,p=s?.membershipPanel;if(!p||!rvMemberCurrent(s,p)||p.busy)return;
+ if(['profession-select','profession-confirm'].includes(action))return rvProfessionAction(s,p,action,id);
  if(['gather-select','gather-confirm'].includes(action))return rvGatherAction(s,p,action,id);
  if(['invite','accept-invite','decline-invite','revoke-invite'].includes(action))return rvInvitesAction(s,p,action,id);
  let url,body;
