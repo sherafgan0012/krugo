@@ -21,12 +21,18 @@ const server=createServer(async(req,res)=>{const u=new URL(req.url,'http://local
  for(const width of [320,393,768,1280])for(const language of ['ru','en'])for(const palette of ['orange','cream','premium']){
   const context=await browser.newContext({viewport:{width,height:800},isMobile:width<500,hasTouch:width<500,deviceScaleFactor:width<500?2:1,serviceWorkers:'block',reducedMotion:'reduce'});
   await context.addInitScript(({language,palette})=>{localStorage.setItem('krugo.beta.lang',language);localStorage.setItem('krugo.beta.palette.v3',palette)},{language,palette});
-  const page=await context.newPage(),errors=[],requests=[];let kingdom=null;
+  const page=await context.newPage(),errors=[],requests=[];let kingdom=null,applications=[],queue=[{id:'00000000-0000-4000-8000-000000000003',alias:'Fictional <citizen>'}];const realm={id:'00000000-0000-4000-8000-000000000002',name:'Fictional public realm',description:'Synthetic discovery',level:1,citizens:1,emblem:'oak'};
   page.on('pageerror',e=>errors.push(e.message));
   await page.route('**/api/roomverse/**',async route=>{
    const request=route.request(),pathname=new URL(request.url()).pathname;
    if(pathname.endsWith('/config'))return route.fulfill({json:{enabled:true}});
    if(pathname.endsWith('/me'))return route.fulfill({json:{kingdom}});
+   if(pathname.endsWith('/kingdoms')&&request.method()==='GET')return route.fulfill({json:{kingdoms:[realm],nextCursor:null}});
+   if(pathname==='/api/roomverse/applications')return route.fulfill({json:{applications}});
+   if(pathname==='/api/roomverse/kingdoms/'+realm.id+'/applications'&&request.method()==='POST'){const body=request.postDataJSON();applications=[{id:body.nonce,kingdom_id:realm.id,status:'pending'}];return route.fulfill({status:201,json:{application:applications[0]}})}
+   if(applications.length&&pathname==='/api/roomverse/kingdoms/'+realm.id+'/applications/'+applications[0].id){assert.equal(request.postDataJSON().action,'withdraw');applications[0].status='withdrawn';return route.fulfill({json:{application:applications[0]}})}
+   if(kingdom&&pathname==='/api/roomverse/kingdoms/'+kingdom.id+'/applications'&&request.method()==='GET')return route.fulfill({json:{applications:queue}});
+   if(kingdom&&queue.length&&pathname==='/api/roomverse/kingdoms/'+kingdom.id+'/applications/'+queue[0].id){assert.equal(request.postDataJSON().action,'approve');const application={...queue[0],status:'approved'};queue=[];return route.fulfill({json:{application}})}
    if(pathname.endsWith('/kingdoms')&&request.method()==='POST'){
     const body=request.postDataJSON();requests.push(body);
     if(requests.length===1)return route.fulfill({status:503,json:{error:'network'}});
@@ -46,6 +52,11 @@ const server=createServer(async(req,res)=>{const u=new URL(req.url,'http://local
   await page.locator('.lv-info').click();
   await page.locator('[data-rv-slot="room"] [data-rv-open]').click();
   await page.locator('#rv-found').waitFor();
+  await page.locator('[data-rv-members-view="discover"]').click();await page.locator('[data-rv-members-action="apply"]:enabled').waitFor();await fit('kingdom discovery');
+  await page.locator('#rv-member-search input').fill('Fictional');await page.locator('#rv-member-search button').click();await page.locator('[data-rv-members-action="apply"]:enabled').waitFor();
+  await page.locator('[data-rv-members-action="apply"]').click();await page.locator('[data-rv-members-action="withdraw"]:enabled').waitFor();assert.equal(applications[0].status,'pending');
+  await page.locator('[data-rv-members-action="withdraw"]').click();await page.locator('[data-rv-members-action="apply"]:enabled').waitFor();assert.equal(applications[0].status,'withdrawn');
+  await page.locator('[data-rv-members-view="home"]').click();await page.locator('#rv-found').waitFor();
   assert.equal(await page.locator('html').getAttribute('lang'),language);
   assert.equal(await page.locator('html').getAttribute('data-palette'),palette);
   assert.equal(await page.locator('#rv-found [name="attach"]').isChecked(),false);
@@ -69,11 +80,14 @@ const server=createServer(async(req,res)=>{const u=new URL(req.url,'http://local
   assert.equal(await page.locator('#rv-page realm').count(),0);
   for(const [key,value] of Object.entries(kingdom.treasury))assert.equal(await page.locator('[data-rv-resource="'+key+'"] b').textContent(),String(value));
   await fit('treasury');
+  await page.locator('[data-rv-members-view="queue"]').click();await page.locator('[data-rv-members-action="approve"]:enabled').waitFor();assert.equal(await page.locator('.rv-member-row b').textContent(),'Fictional <citizen>');await fit('application queue');
+  await page.locator('[data-rv-members-action="approve"]').click();await page.waitForFunction(()=>rvState.membershipPanel&&!rvState.membershipPanel.busy&&rvState.membershipPanel.applications.length===0);assert.equal(queue.length,0);
+  await page.locator('[data-rv-members-view="home"]').click();await page.locator('[data-rv-name]').waitFor();
   await page.locator('[data-rv-refresh]').click();await page.locator('[data-rv-name]').waitFor();
   assert.equal(await page.locator('[data-rv-resource="gold"] b').textContent(),'200');
   await page.locator('[data-rv-back]').click();await page.locator('#messageinput').waitFor();
   assert.equal(await page.locator('#messageinput').inputValue(),'Fictional unsent draft');
   assert.deepEqual(errors,[]);await context.close();
-  console.log('PASS ROOMVERSE '+width+' '+language+' '+palette+' founding, retry, treasury, return draft');
+  console.log('PASS ROOMVERSE '+width+' '+language+' '+palette+' discovery, application, withdrawal, founding, retry, treasury, approval, return draft');
  }
 }catch(e){console.error(e);process.exitCode=1}finally{if(browser)await browser.close();server.close()}})();
