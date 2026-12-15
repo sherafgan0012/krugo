@@ -65,3 +65,9 @@ Updated 15 December 2026. Working branch: development/roomverse-krugo. This is a
 | A.10 daily gathering | Implemented, testing required | Four resources, 3 UTC actions per citizen, 10 base units, matching profession +5 when available, cap 5000, 1 rep/action, kingdom action XP cap 50/day, explicit confirmation and receipt. Native integration passed in 49517254269; latest UI/privacy candidate pending. | Full current layout, UTC boundary contention, profession selector/cooldown and balance playtest |
 | A.11 profession selection | Not implemented | Reward recognizes existing stored profession but no selector or change API yet. | Implement cross-kingdom-safe choice/change cooldown before enabling profession controls |
 | Privacy export | Implemented | Own action records exported, no nonce; latest native export test pending. | Verify account deletion/tombstone policy and retention before public release |
+
+## Profession and chat invitation follow-up
+| Component | Status | Evidence / remaining work |
+|---|---|---|
+| A.11 Citizen professions | Implemented | Four occupations, account-level 168-hour cooldown, server-side +5 bonus, nonce retries, current profession and reputation, RU/EN selection and confirmation. Domain 20/20 and UI 8/8 supplemental callbacks passed. Native integration run 49519083336 passed including transfer between kingdoms; exact browser verification pending. |
+| B.CH.10 Composer invitation submenu | Implemented | Closing tools invalidates and clears invitation list; navigation and same-account session guards. Composer 8/8 supplemental callbacks passed. Latest native checks pending. |
