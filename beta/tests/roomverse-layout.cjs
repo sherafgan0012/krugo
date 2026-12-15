@@ -87,6 +87,9 @@ const server=createServer(async(req,res)=>{const u=new URL(req.url,'http://local
   assert.equal(await page.locator('[data-rv-name]').textContent(),'Fictional <realm>');
   assert.equal(await page.locator('#rv-page realm').count(),0);
   for(const [key,value] of Object.entries(kingdom.treasury))assert.equal(await page.locator('[data-rv-resource="'+key+'"] b').textContent(),String(value));
+  await page.locator('.rv-terrain-options summary').first().click();assert.equal(await page.locator('.rv-terrain-options details').first().getAttribute('open'),'');
+  assert.equal(await page.locator('.rv-terrain-options details').count(),4);await fit('settlement preview');
+  await page.locator('.rv-terrain-options summary').first().click();
   await fit('treasury');
   await page.locator('[data-rv-members-view="invite-send"]').click();await page.locator('[data-rv-members-action="invite"]:enabled').waitFor();await fit('invite citizens');
   await page.locator('[data-rv-members-action="invite"]').click();await page.locator('[data-rv-members-action="revoke-invite"]:enabled').waitFor();assert.match(candidate.invitation_id,/^[a-f0-9-]{36}$/);
