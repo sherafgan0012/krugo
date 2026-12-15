@@ -126,6 +126,9 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
         assert.equal((await pool.query('SELECT count(*)::int AS n FROM rv_actions WHERE user_id=$1',[a.id])).rows[0].n,3);
         await call(A,actions,{resource:'wood',nonce:randomUUID()},409);
         assert.deepEqual((await call(A,actions,{resource:'wood',nonce:gatherNonce})).result,duplicateGather[0].data.result);
+        const exportedActions=(await A.call('/api/account/export')).roomverse_actions;
+        assert.equal(exportedActions.length,3);assert.ok(exportedActions.every(x=>x.kingdom_id===kingdom.id&&!Object.hasOwn(x,'nonce')));
+        assert.deepEqual((await B.call('/api/account/export')).roomverse_actions,[]);
         const other={name:'Fictional independent realm',language:'en',visibility:'public',emblem:'tower',nonce:randomUUID()};
         const races=await Promise.all([call(B,'/kingdoms',other,[201,409]),call(B,'/kingdoms',{...other,nonce:randomUUID()},[201,409])]);
         assert.deepEqual(races.map(r=>r.status).sort(),[201,409]);
