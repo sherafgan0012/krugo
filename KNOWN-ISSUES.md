@@ -11,3 +11,6 @@
 - Previous micro candidate 49444752653: integration and layout passed. Territory/ledger/session-refresh candidate 49516759320: both passed. Gathering candidate 49517254269 integration passed; layout was still running when last inspected. Latest privacy/nonce/export changes need their exact-candidate CI.
 - Local plot grid and daily actions now implemented; still missing profession selection/cooldown, passive production, transactional building queue, visual actual buildings and world map.
 - Need two-device real-time chess/chat/voice, manual screenshot review, account lifecycle/privacy and release validation. Pilot remains off. No deploy.
+
+## Profession checkpoint
+Previous gathering candidate 49517436514 integration and layout both passed. Profession candidate 49519083336 integration passed; layout pending when checked. Latest combined candidate ae2928e awaiting full CI. Building queue, passive production, world territory and actual device/visual review remain outstanding.
