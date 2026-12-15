@@ -27,6 +27,10 @@ const server=createServer(async(req,res)=>{const u=new URL(req.url,'http://local
    const request=route.request(),pathname=new URL(request.url()).pathname;
    if(pathname.endsWith('/config'))return route.fulfill({json:{enabled:true}});
    if(pathname.endsWith('/me'))return route.fulfill({json:{kingdom}});
+   if(pathname.endsWith('/kingdoms')&&request.method()==='GET'){
+    const url=new URL(request.url()),q=url.searchParams.get('q');
+    return route.fulfill({json:{kingdoms:q==='missing'?[]:[{id:'00000000-0000-4000-8000-000000000002',name:'Public <realm>',description:'Synthetic public listing',emblem:'oak',level:2,citizens:4}],nextCursor:null}});
+   }
    if(pathname.endsWith('/kingdoms')&&request.method()==='POST'){
     const body=request.postDataJSON();requests.push(body);
     if(requests.length===1)return route.fulfill({status:503,json:{error:'network'}});
@@ -56,6 +60,19 @@ const server=createServer(async(req,res)=>{const u=new URL(req.url,'http://local
   await page.locator('#rv-found [name="emblem"][value="mountain"]').check();
   await page.locator('#rv-found [name="language"]').selectOption('any');
   await page.locator('#rv-found [name="attach"]').check();
+  await page.locator('[data-rv-discover]').click();
+  await page.locator('.rv-kingdom-card').waitFor();
+  assert.equal(await page.locator('.rv-kingdom-card h2').textContent(),'Public <realm>');
+  assert.equal(await page.locator('.rv-kingdom-card realm').count(),0);
+  await fit('public discovery');
+  await page.locator('#rv-search [name="query"]').fill('missing');
+  await page.locator('#rv-search button').click();
+  await page.locator('.rv-discovery-results[aria-busy="false"] [role="status"]').waitFor();
+  assert.equal(await page.locator('.rv-kingdom-card').count(),0);
+  await page.locator('[data-rv-back]').click();
+  assert.equal(await page.locator('#rv-found [name="name"]').inputValue(),'Fictional <realm>');
+  assert.equal(await page.locator('#rv-found [name="attach"]').isChecked(),true);
+  assert.equal(await page.locator('#rv-found [name="emblem"][value="mountain"]').isChecked(),true);
   await fit('founding form');
   await page.locator('#rv-found button[type="submit"]').click();
   await page.waitForFunction(()=>document.querySelector('[data-rv-error]')?.textContent.length>0);
