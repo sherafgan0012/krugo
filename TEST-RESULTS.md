@@ -13,3 +13,8 @@
 - Additional changes c516e75/a0b88df/f89ea33: own export action records, retry nonce race, export scoping tests; exact candidate run pending/in progress. No manual screenshots inspected, no actual production database access.
 
 Latest code candidate f89ea33 (run 49517436514): native integration job passed, including npm run check and PostgreSQL integration with account export scoping tests. Layout job still in progress at last inspection. https://github.com/sherafgan0012/krugo/actions/runs/49517436514
+
+## Profession checkpoint
+- Previous gathering candidate f89ea33 / run 49517436514: integration and layout both passed.
+- Profession domain 20/20, UI 8/8, composer 8/8 callbacks passed in supplemental harness. Two new composer race tests and two new profession rule tests; expanded responsive fixture.
+- Native profession run 49518994838 integration passed; cross-kingdom profession run 49519083336 integration passed including matching +15 reward, nonce, cooldown, transfer, own export. Layout jobs in progress when checked. Combined candidate ae2928ed6f5a37403a6bc39de3705f5f92f40fa4 checks pending at handoff.
