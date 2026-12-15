@@ -14,6 +14,7 @@ function levelForXp(xp){
  return LEVELS.reduce((level,threshold,i)=>xp>=threshold?i+1:level,1);
 }
 function utcDay(time){
+ if(!(time instanceof Date)&&typeof time!=='string'&&typeof time!=='number')throw new RangeError('Invalid time');
  const date=new Date(time);
  if(!Number.isFinite(date.getTime()))throw new RangeError('Invalid time');
  return date.toISOString().slice(0,10);
