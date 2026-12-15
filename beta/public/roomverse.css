@@ -21,3 +21,10 @@
 @media(max-width:350px){.rv-page{padding-inline:7px}.rv-hero{grid-template-columns:50px minmax(0,1fr);gap:10px;padding:16px 12px}.rv-hero .rv-shield{width:50px;height:59px}.rv-resource{padding:11px 6px;gap:6px}.rv-resource-icon{width:29px;height:29px}}
 
 .rv-page :is(input,select,button){scroll-margin-block:80px}
+
+.rv-members-nav,.rv-member-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rv-members-nav button,.rv-member-actions button,.rv-member-search button{min-height:44px;padding:8px 12px;border-radius:12px;font-size:13px;white-space:normal}
+.rv-member-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}.rv-member-search input{font-size:16px;min-width:0;width:100%}
+.rv-members-list{display:grid;gap:10px;min-width:0}.rv-member-row{display:flex;flex-wrap:wrap;align-items:center;gap:12px;min-width:0;padding:13px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.rv-member-row>div:first-of-type{display:grid;gap:4px;flex:1;min-width:110px;overflow-wrap:anywhere}.rv-member-row b{font-size:14px}.rv-member-row small,.rv-member-row p{font-size:12px;color:var(--muted)}
+@media(max-width:420px){.rv-member-actions{flex-basis:100%}.rv-member-actions button,.rv-members-nav button{flex:1}}

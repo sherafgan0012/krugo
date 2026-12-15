@@ -50,17 +50,18 @@ function rvPageContent(){
  if(!s||s.access!==true)return frame('<div class="rv-notice" role="status">'+t('The private pilot is unavailable.','Закрытый тест недоступен.')+'</div>');
  if(s.status==='loading'||s.status==='idle')return frame('<div class="rv-notice" role="status">'+t('Loading your kingdom…','Загрузка королевства…')+'</div>');
  if(s.status==='error')return frame('<div class="rv-notice" role="alert">'+esc(rvError(s.error))+'<button type="button" data-rv-refresh>'+t('Try again','Повторить')+'</button></div>');
+ if(s.membershipPanel)return frame(rvMembershipHTML(s));
  if(s.kingdom){
   const k=s.kingdom,level=Math.min(6,Math.max(1,Number(k.level)||1)),stage=rvLevels[level-1],next=rvLevels[level],xp=Math.max(0,Number(k.xp)||0);
   const title='<div class="rv-hero">'+rvShield(k.emblem)+'<div><small>'+t(stage[1],stage[2])+' · '+t(k.role==='governor'?'Governor':'Citizen',k.role==='governor'?'Губернатор':'Гражданин')+'</small><h1 data-rv-name>'+esc(k.name)+'</h1>'+(k.description?'<p>'+esc(k.description)+'</p>':'')+'</div></div>';
   const progress='<section class="rv-progress"><div><b>'+t('Civilization level','Уровень цивилизации')+' '+level+'</b><small>'+xp+' XP'+(next?' / '+next[0]+' XP':'')+'</small></div><progress aria-label="'+t('Civilization progression','Развитие цивилизации')+'" max="'+(next?next[0]-stage[0]:1)+'" value="'+(next?Math.min(next[0]-stage[0],Math.max(0,xp-stage[0])):1)+'"></progress></section>';
   const treasury='<h2>'+t('Treasury','Казна')+'</h2><div class="rv-treasury">'+Object.entries(rvResources).map(([id,[en,ru,icon]])=>'<div class="rv-resource" data-rv-resource="'+id+'"><span class="rv-resource-icon rv-'+id+'">'+rvGlyph(icon)+'</span><div><small>'+t(en,ru)+'</small><b>'+Math.max(0,Number(k.treasury?.[id])||0).toLocaleString(lang==='ru'?'ru-RU':'en-GB')+'</b></div></div>').join('')+'</div>';
-  return frame(title+progress+treasury+'<p class="rv-note">'+t('Your kingdom and starting treasury are saved independently of live rooms. Gathering, citizenship and construction are not available in this milestone.','Королевство и начальная казна сохраняются независимо от эфиров. Сбор ресурсов, гражданство и строительство пока недоступны.')+'</p><button type="button" class="rv-refresh" data-rv-refresh>'+t('Refresh kingdom','Обновить королевство')+'</button>');
+  return frame(title+progress+treasury+rvMembershipNav(s)+'<p class="rv-note">'+t('Your kingdom and starting treasury are saved independently of live rooms. Gathering and construction are not available in this milestone.','Королевство и начальная казна сохраняются независимо от эфиров. Сбор ресурсов и строительство пока недоступны.')+'</p><button type="button" class="rv-refresh" data-rv-refresh>'+t('Refresh kingdom','Обновить королевство')+'</button>');
  }
  const d=s.draft,locked=s.submitting;
  const options=(values,current)=>values.map(([id,en,ru])=>'<option value="'+id+'" '+(current===id?'selected':'')+'>'+t(en,ru)+'</option>').join('');
  const room=s.room?get(s.room):null;
- return frame('<div class="rv-hero rv-found-hero">'+rvShield(d.emblem)+'<div><small>'+t('A world that lasts','Мир, который остаётся')+'</small><h1>'+t('Found a kingdom','Основать королевство')+'</h1><p>'+t('Build a permanent civilization, independent of temporary live rooms.','Создайте постоянную цивилизацию, независимую от временных эфиров.')+'</p></div></div><form id="rv-found" class="form rv-form"><fieldset '+(locked?'disabled':'')+'><legend class="rv-legend">'+t('Kingdom identity','Личность королевства')+'</legend><label>'+t('Kingdom name','Название королевства')+'<input class="field" name="name" required minlength="3" maxlength="40" autocomplete="off" placeholder="'+t('Choose a fictional name','Выберите вымышленное название')+'" value="'+esc(d.name)+'"></label><label>'+t('Description (optional)','Описание (необязательно)')+'<input class="field" name="description" maxlength="160" value="'+esc(d.description)+'"></label><fieldset class="rv-emblems"><legend>'+t('Emblem','Герб')+'</legend>'+Object.entries(rvEmblems).map(([id,[en,ru]])=>'<label class="rv-emblem-choice"><input type="radio" name="emblem" value="'+id+'" '+(d.emblem===id?'checked':'')+'>'+rvShield(id)+'<small>'+t(en,ru)+'</small></label>').join('')+'</fieldset><div class="rv-options"><label>'+t('Visibility','Видимость')+'<select class="field" name="visibility">'+options([['invite','Invite only','По приглашению'],['public','Public','Публичное']],d.visibility)+'</select></label><label>'+t('Language','Язык')+'<select class="field" name="language">'+options([['ru','Russian','Русский'],['en','English','Английский'],['any','Any','Любой']],d.language)+'</select></label></div>'+(room?'<label class="rv-link"><input type="checkbox" name="attach" '+(d.attach?'checked':'')+'><span>'+t('Link this live room','Связать этот эфир')+'<small>'+esc(room.title)+'</small></span></label>':'')+'<p class="rv-note">'+t('One kingdom per account. The starting treasury is granted once. Other citizens and discovery are not available yet.','Одно королевство на аккаунт. Начальная казна выдаётся один раз. Приём граждан и поиск пока недоступны.')+'</p><button type="submit" class="primary rv-found-button">'+t(locked?'Founding…':'Found kingdom',locked?'Создаём…':'Основать королевство')+'</button></fieldset><p class="error" data-rv-error role="alert">'+(s.error?esc(rvError(s.error)):'')+'</p></form><button type="button" class="rv-refresh" data-rv-refresh '+(locked?'disabled':'')+'>'+t('Refresh kingdom','Обновить королевство')+'</button>');
+ return frame(rvMembershipNav(s)+'<div class="rv-hero rv-found-hero">'+rvShield(d.emblem)+'<div><small>'+t('A world that lasts','Мир, который остаётся')+'</small><h1>'+t('Found a kingdom','Основать королевство')+'</h1><p>'+t('Build a permanent civilization, independent of temporary live rooms.','Создайте постоянную цивилизацию, независимую от временных эфиров.')+'</p></div></div><form id="rv-found" class="form rv-form"><fieldset '+(locked?'disabled':'')+'><legend class="rv-legend">'+t('Kingdom identity','Личность королевства')+'</legend><label>'+t('Kingdom name','Название королевства')+'<input class="field" name="name" required minlength="3" maxlength="40" autocomplete="off" placeholder="'+t('Choose a fictional name','Выберите вымышленное название')+'" value="'+esc(d.name)+'"></label><label>'+t('Description (optional)','Описание (необязательно)')+'<input class="field" name="description" maxlength="160" value="'+esc(d.description)+'"></label><fieldset class="rv-emblems"><legend>'+t('Emblem','Герб')+'</legend>'+Object.entries(rvEmblems).map(([id,[en,ru]])=>'<label class="rv-emblem-choice"><input type="radio" name="emblem" value="'+id+'" '+(d.emblem===id?'checked':'')+'>'+rvShield(id)+'<small>'+t(en,ru)+'</small></label>').join('')+'</fieldset><div class="rv-options"><label>'+t('Visibility','Видимость')+'<select class="field" name="visibility">'+options([['invite','Invite only','По приглашению'],['public','Public','Публичное']],d.visibility)+'</select></label><label>'+t('Language','Язык')+'<select class="field" name="language">'+options([['ru','Russian','Русский'],['en','English','Английский'],['any','Any','Любой']],d.language)+'</select></label></div>'+(room?'<label class="rv-link"><input type="checkbox" name="attach" '+(d.attach?'checked':'')+'><span>'+t('Link this live room','Связать этот эфир')+'<small>'+esc(room.title)+'</small></span></label>':'')+'<p class="rv-note">'+t('One kingdom per account. The starting treasury is granted once. Public kingdoms can receive citizenship applications.','Одно королевство на аккаунт. Начальная казна выдаётся один раз. Публичные королевства принимают заявки на гражданство.')+'</p><button type="submit" class="primary rv-found-button">'+t(locked?'Founding…':'Found kingdom',locked?'Создаём…':'Основать королевство')+'</button></fieldset><p class="error" data-rv-error role="alert">'+(s.error?esc(rvError(s.error)):'')+'</p></form><button type="button" class="rv-refresh" data-rv-refresh '+(locked?'disabled':'')+'>'+t('Refresh kingdom','Обновить королевство')+'</button>');
 }
 function rvPageHTML(){return '<section id="rv-page" class="rv-page">'+rvPageContent()+'</section>'}
 function rvPaint(){const page=$('rv-page');if(page&&rvOnPage())page.innerHTML=rvPageContent()}
@@ -74,13 +75,13 @@ async function rvLoad(s){
 function rvOpen(room){
  const s=rvEnsure();if(!s||s.access!==true)return;
  const e=room?get(room):null;if(room&&(!e?.joined||!e.host||!e.live_topic))return;
- s.room=room||null;if(!room)s.draft.attach=false;
+ s.room=room||null;s.membershipPanel=null;if(!room)s.draft.attach=false;
  s.status='loading';s.error='';document.querySelector('.overlay')?.remove();
  tab='profile';profileSection='roomverse';active=null;person=null;render();window.scrollTo(0,0);
 }
 function rvBack(){
  const s=rvState,room=s?.room;
- if(s)s.room=null;
+ if(s){s.room=null;s.membershipPanel=null}
  if(room&&get(room)?.joined){chat(room);return}
  tab='profile';profileSection='home';active=null;person=null;render();
 }
@@ -112,3 +113,81 @@ document.addEventListener('click',ev=>{
  else if(rvState&&!rvState.submitting){if(rvState.access===null){rvState.status='loading';rvConfig(rvState)}else rvLoad(rvState)}
 },true);
 document.addEventListener('submit',ev=>{if(ev.target.id!=='rv-found')return;ev.preventDefault();ev.stopImmediatePropagation();rvSubmit(ev.target)},true);
+
+function rvMembershipNav(s){
+ return '<div class="rv-members-nav">'+(!s.kingdom?'<button type="button" data-rv-members-view="discover">'+t('Find a kingdom','Найти королевство')+'</button>':'')+'<button type="button" data-rv-members-view="own">'+t('My applications','Мои заявки')+'</button>'+(s.kingdom?.role==='governor'?'<button type="button" data-rv-members-view="queue">'+t('Review applications','Рассмотреть заявки')+'</button>':'')+'</div>';
+}
+const rvMemberStatus=status=>({pending:t('Pending','На рассмотрении'),approved:t('Approved','Одобрена'),declined:t('Declined','Отклонена'),withdrawn:t('Withdrawn','Отозвана')}[status]||t('Unavailable','Недоступно'));
+function rvMemberButton(action,id,label,disabled){
+ return '<button type="button" data-rv-members-action="'+action+'" data-rv-members-id="'+esc(id)+'" '+(disabled?'disabled':'')+'>'+label+'</button>';
+}
+function rvMembershipHTML(s){
+ const p=s.membershipPanel,discover=p.view==='discover',queue=p.view==='queue';
+ const title=discover?t('Discover kingdoms','Поиск королевств'):queue?t('Citizenship applications','Заявки на гражданство'):t('My applications','Мои заявки');
+ const search=discover?'<form id="rv-member-search" class="rv-member-search"><input class="field" name="query" aria-label="'+t('Kingdom name','Название королевства')+'" maxlength="40" value="'+esc(p.query)+'"><button '+(p.busy?'disabled':'')+'>'+t('Search','Найти')+'</button></form>':'';
+ let rows='';
+ if(discover){
+  rows=p.kingdoms.map(k=>{
+   const a=p.applications.find(a=>a.kingdom_id===k.id&&a.status==='pending');
+   return '<article class="rv-member-row">'+rvShield(k.emblem)+'<div><b>'+esc(k.name)+'</b><small>'+Number(k.citizens||0)+' / 50 '+t('citizens','граждан')+' · '+t('Level','Уровень')+' '+Number(k.level||1)+'</small><p>'+esc(k.description||'')+'</p></div><div class="rv-member-actions">'+(a?rvMemberButton('withdraw',a.id,t('Withdraw','Отозвать'),p.busy):Number(k.citizens)>=50?'<small>'+t('Full','Нет мест')+'</small>':rvMemberButton('apply',k.id,t('Apply','Подать заявку'),p.busy))+'</div></article>';
+  }).join('');
+ }else{
+  rows=p.applications.map(a=>'<article class="rv-member-row"><div><b>'+esc(queue?a.alias||t('Applicant','Кандидат'):t('Kingdom','Королевство')+' · '+String(a.kingdom_id).slice(0,8))+'</b><small>'+rvMemberStatus(queue?'pending':a.status)+'</small></div><div class="rv-member-actions">'+(queue?rvMemberButton('approve',a.id,t('Approve','Одобрить'),p.busy)+rvMemberButton('decline',a.id,t('Decline','Отклонить'),p.busy):a.status==='pending'?rvMemberButton('withdraw',a.id,t('Withdraw','Отозвать'),p.busy):'')+'</div></article>').join('');
+ }
+ return '<div class="rv-members-nav"><button type="button" data-rv-members-view="home">'+t('Back to kingdom','Назад в королевство')+'</button><button type="button" data-rv-members-refresh '+(p.busy?'disabled':'')+'>'+t('Refresh','Обновить')+'</button></div><h1>'+title+'</h1>'+search+(p.error?'<p role="alert" class="error">'+esc(rvError(p.error))+'</p>':'')+(p.busy?'<p role="status">'+t('Updating…','Обновление…')+'</p>':'')+'<div class="rv-members-list">'+(rows||(!p.busy&&!p.error?'<p class="rv-notice">'+t('Nothing to display.','Нет записей.')+'</p>':''))+'</div>'+(discover&&p.next?'<button data-rv-members-more '+(p.busy?'disabled':'')+'>'+t('Load more','Загрузить ещё')+'</button>':'');
+}
+const rvMemberCurrent=(s,p)=>rvCurrent(s)&&rvOnPage()&&s.membershipPanel===p;
+async function rvMembersFetch(s,p,append=false){
+ if(!rvMemberCurrent(s,p)||p.busy)return;
+ p.busy=true;p.error='';rvPaint();
+ try{
+  if(p.view==='discover'){
+   const query=new URLSearchParams({q:p.query,limit:'20'});if(append&&p.next)query.set('after',p.next);
+   const [list,own]=await Promise.all([api('/roomverse/kingdoms?'+query),api('/roomverse/applications')]);
+   if(!rvMemberCurrent(s,p))return;
+   const items=Array.isArray(list.kingdoms)?list.kingdoms:[];
+   p.kingdoms=append?[...p.kingdoms,...items.filter(k=>!p.kingdoms.some(x=>x.id===k.id))]:items;
+   p.next=list.nextCursor||null;p.applications=own.applications||[];
+  }else{
+   const data=await api(p.view==='queue'?'/roomverse/kingdoms/'+encodeURIComponent(s.kingdom.id)+'/applications':'/roomverse/applications');
+   if(rvMemberCurrent(s,p))p.applications=data.applications||[];
+  }
+ }catch(e){if(rvMemberCurrent(s,p))p.error=e.message}
+ finally{p.busy=false;if(rvMemberCurrent(s,p))rvPaint()}
+}
+function rvMembersView(view){
+ const s=rvState;if(!rvCurrent(s)||!rvOnPage()||s.submitting)return;
+ if(view==='home'){s.membershipPanel=null;rvLoad(s);return}
+ if(!['discover','own','queue'].includes(view)||view==='discover'&&s.kingdom||view==='queue'&&s.kingdom?.role!=='governor')return;
+ const p={view,query:'',kingdoms:[],applications:[],next:null,busy:false,error:''};s.membershipPanel=p;rvMembersFetch(s,p);
+}
+async function rvMembersAction(action,id){
+ const s=rvState,p=s?.membershipPanel;if(!p||!rvMemberCurrent(s,p)||p.busy)return;
+ let url,body;
+ if(action==='apply'&&p.view==='discover'&&p.kingdoms.some(k=>k.id===id)){
+  s.applicationNonces??=new Map();let nonce=s.applicationNonces.get(id);
+  if(!nonce){nonce=crypto.randomUUID();s.applicationNonces.set(id,nonce)}
+  url='/roomverse/kingdoms/'+encodeURIComponent(id)+'/applications';body={nonce};
+ }else{
+  const a=p.applications.find(x=>x.id===id);if(!a)return;
+  if(action==='withdraw'&&p.view!=='queue'&&a.status==='pending')url='/roomverse/kingdoms/'+encodeURIComponent(a.kingdom_id)+'/applications/'+encodeURIComponent(id);
+  else if(['approve','decline'].includes(action)&&p.view==='queue'&&s.kingdom?.role==='governor')url='/roomverse/kingdoms/'+encodeURIComponent(s.kingdom.id)+'/applications/'+encodeURIComponent(id);
+  else return;
+  body={action};
+ }
+ p.busy=true;p.error='';rvPaint();
+ try{await api(url,body);if(action==='apply')s.applicationNonces.delete(id);p.busy=false;if(rvMemberCurrent(s,p))await rvMembersFetch(s,p)}
+ catch(e){p.busy=false;if(rvMemberCurrent(s,p)){p.error=e.message;rvPaint()}}
+}
+document.addEventListener('click',ev=>{
+ const b=ev.target.closest('[data-rv-members-view],[data-rv-members-action],[data-rv-members-refresh],[data-rv-members-more]');if(!b)return;
+ ev.stopImmediatePropagation();
+ if(b.hasAttribute('data-rv-members-view'))rvMembersView(b.dataset.rvMembersView);
+ else if(b.hasAttribute('data-rv-members-action'))rvMembersAction(b.dataset.rvMembersAction,b.dataset.rvMembersId);
+ else if(rvState?.membershipPanel)rvMembersFetch(rvState,rvState.membershipPanel,b.hasAttribute('data-rv-members-more'));
+},true);
+document.addEventListener('submit',ev=>{
+ if(ev.target.id!=='rv-member-search')return;ev.preventDefault();ev.stopImmediatePropagation();
+ const s=rvState,p=s?.membershipPanel;if(!p||p.busy)return;
+ p.query=String(new FormData(ev.target).get('query')||'');p.next=null;rvMembersFetch(s,p);
+},true);
