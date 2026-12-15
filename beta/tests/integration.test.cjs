@@ -91,6 +91,16 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
         const kingdom=results[0].data.kingdom;
         assert.equal(kingdom.name,'Синтетическое царство');assert.equal(kingdom.role,'governor');assert.equal(kingdom.founder,true);
         assert.deepEqual(kingdom.treasury,{gold:200,food:200,wood:200,stone:150});
+        assert.deepEqual(kingdom.plots.map(p=>p.slot),[1,2,3,4,5,6,7,8,9]);
+        assert.equal(kingdom.plots[0].terrain,'forest');assert.equal(kingdom.plots[8].terrain,'mountain');
+        await require('../roomverse').migrate(pool);await require('../roomverse').migrate(pool);
+        assert.equal((await pool.query('SELECT count(*)::int AS n FROM rv_plots WHERE kingdom_id=$1',[kingdom.id])).rows[0].n,9);
+        const ledgerPath='/kingdoms/'+kingdom.id+'/ledger';
+        await call(B,ledgerPath,undefined,404);await call(C,ledgerPath,undefined,404);await call(A,ledgerPath+'?limit=51',undefined,400);
+        const first=await call(A,ledgerPath+'?limit=2');assert.equal(first.entries.length,2);assert.ok(first.nextCursor);
+        const second=await call(A,ledgerPath+'?limit=2&after='+first.nextCursor);assert.equal(second.entries.length,2);assert.equal(second.nextCursor,null);
+        const all=[...first.entries,...second.entries];assert.equal(new Set(all.map(x=>x.id)).size,4);assert.ok(all.every(x=>x.reason==='founding'&&!Object.hasOwn(x,'operation_id')));
+        await call(A,ledgerPath+'?after='+randomUUID(),undefined,400);
         assert.deepEqual((await call(A,'/me')).kingdom,kingdom);assert.deepEqual(await call(B,'/me'),{kingdom:null});
         await call(A,'/kingdoms',{...payload,name:'Changed realm'},409);await call(A,'/kingdoms',{...payload,nonce:randomUUID(),eventId:null},409);
         const ledger=await pool.query('SELECT resource,sum(delta)::int AS total,count(*)::int AS n FROM rv_ledger WHERE kingdom_id=$1 GROUP BY resource',[kingdom.id]);
@@ -107,7 +117,7 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
         const publicId=(await call(B,'/me')).kingdom.id;
         const publicList=await call(A,'/kingdoms?limit=1');
         assert.equal(publicList.kingdoms.length,1);assert.equal(publicList.kingdoms[0].id,publicId);assert.equal(publicList.nextCursor,null);assert.equal(publicList.kingdoms[0].citizens,1);
-        assert.equal(Object.hasOwn(publicList.kingdoms[0],'treasury'),false);assert.equal(Object.hasOwn(publicList.kingdoms[0],'founder_id'),false);
+        assert.equal(Object.hasOwn(publicList.kingdoms[0],'plots'),false);assert.equal(Object.hasOwn(publicList.kingdoms[0],'treasury'),false);assert.equal(Object.hasOwn(publicList.kingdoms[0],'founder_id'),false);
         assert.deepEqual((await call(B,'/kingdoms?q='+encodeURIComponent('Синтетическое'))).kingdoms,[]);
         assert.deepEqual((await call(A,'/kingdoms?after='+publicId)).kingdoms,[]);
         assert.deepEqual((await call(A,'/kingdoms?q='+encodeURIComponent('%'))).kingdoms,[]);
