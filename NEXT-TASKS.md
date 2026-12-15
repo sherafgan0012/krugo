@@ -14,3 +14,8 @@
 1. Inspect latest combined candidate ae2928e and profession layout runs 49518994838/49519083336. Resolve failures, inspect rendered screenshots and preserve concurrent work.
 2. Implement server-authoritative building catalog, governor approval, one concurrent queue, nine slots, cost debits and idempotent completion with +20 XP exactly once. Connect visual plot state. Start farm and sawmill, then quarry, market, town hall. Passive production must settle prior rates and start on next UTC day; do not promise production until tested.
 3. Alternate with chat, profiles, chess and voice actual multi-account review; keep pilot off and production unchanged.
+
+## Construction follow-up
+1. Inspect latest candidate 77a54d5 / run 49520179812, and earlier 49519895490 / 49519962000 / 49520068771; resolve actual failures. Capture/inspect browser screenshots at 320/393/768/1280 RU/EN palettes. Do not deploy.
+2. Implement passive resource settlement, with completed farm +20 food/day, sawmill +20 wood/day, quarry +20 stone/day; begin next UTC day after completion; bounded seven-day catch-up, 5000 capacity, immutable per-day ledger and no double accrual. Lock in same order as gathering and construction; settle old production rates before any changes. Verify UTC boundaries, concurrency, cap, skipped periods and ledger conservation. Add production indicators and real countdown without fake progress.
+3. Implement government proposals/votes and trade only after underlying permissions/escrow; then world-map allocation. Alternate with Track B nested profile/chat/voice/chess real-device work. Private pilot remains off.
