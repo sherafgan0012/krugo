@@ -1756,3 +1756,15 @@ button.ch-avatar-voice{pointer-events:auto;cursor:pointer}
 .ch-seat-voice-status{color:var(--muted);font-size:10px;overflow-wrap:anywhere}.ch-avatar-voice:focus-visible,.ch-voice-disconnect:focus-visible{outline:2px solid #a9cb88;outline-offset:3px}
 .ch-match .chess-seat{gap:7px}
 @media(max-width:420px){.ch-seat-has-voice .chess-seat-piece{display:none}.ch-seat-has-voice .chess-seat-copy b{font-size:13px}.ch-seat-has-voice .chess-turn-label{font-size:9px;padding:4px}.ch-voice-disconnect{width:36px}}
+
+/* Room-scoped chess mini-player, separate from the fixed composer. */
+#chess-mini-slot[hidden],[data-chess-minimize][hidden]{display:none!important}
+#chess-mini-slot{flex:none;padding:4px 10px 0;background:var(--bg);min-width:0}
+.ch-mini-row{display:flex;align-items:center;gap:4px;padding:4px;border:1px solid var(--line);border-radius:11px;background:var(--surface-raised,var(--soft));min-width:0}
+.ch-mini-restore{display:flex;align-items:center;gap:8px;flex:1;min-width:0;padding:3px 6px;border:0;background:transparent;color:var(--ink);text-align:left;border-radius:8px;min-height:44px}
+.ch-mini-icon{font-size:25px;line-height:1;display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:8px;background:#dce7cf;color:#35452c}
+.ch-mini-copy{display:grid;gap:3px;flex:1;min-width:0}.ch-mini-copy b{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ch-mini-copy small{color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ch-mini-copy .ch-mini-turn{color:var(--ink);font-weight:750}.ch-mini-copy [data-chess-clock]{font-variant-numeric:tabular-nums}
+.ch-mini-restore svg,.ch-mini-mic svg,.chess-match-overlay [data-chess-minimize] svg{width:18px;height:18px;flex:none}
+.ch-mini-mic{display:grid;place-items:center;width:44px;height:44px;flex:none;padding:0;border:1px solid var(--line);border-radius:9px;background:var(--soft);color:var(--ink)}.ch-mini-mic.is-on{background:#28533f;color:#daf4e1}
+.chess-match-overlay .dialoghead [data-chess-minimize]{display:grid;place-items:center;margin-left:auto}
+.ch-mini-restore:focus-visible,.ch-mini-mic:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
