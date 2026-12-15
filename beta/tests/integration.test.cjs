@@ -50,7 +50,7 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
     await t.test('ROOMVERSE disabled configuration and repeatable schema',async()=>{
       await client().call('/api/roomverse/config',undefined,401);
       assert.deepEqual(await A.call('/api/roomverse/config'),{enabled:false});
-      await A.call('/api/roomverse/me',undefined,404);await A.call('/api/roomverse/kingdoms',{},404);
+      await A.call('/api/roomverse/me',undefined,404);await A.call('/api/roomverse/kingdoms',undefined,404);await A.call('/api/roomverse/kingdoms',{},404);
       const rv=require('../roomverse'),{randomUUID}=require('node:crypto');
       await rv.migrate(pool);
       const id=randomUUID(),other=randomUUID(),op=randomUUID(),db=await pool.connect();
@@ -103,6 +103,21 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
         assert.deepEqual(races.map(r=>r.status).sort(),[201,409]);
         assert.notEqual((await call(B,'/me')).kingdom.id,kingdom.id);
         assert.equal((await pool.query("SELECT count(*)::int AS n FROM rv_members WHERE status='citizen' AND user_id=$1",[b.id])).rows[0].n,1);
+        const publicId=(await call(B,'/me')).kingdom.id;
+        const publicList=await call(A,'/kingdoms?limit=1');
+        assert.equal(publicList.kingdoms.length,1);assert.equal(publicList.kingdoms[0].id,publicId);assert.equal(publicList.nextCursor,null);assert.equal(publicList.kingdoms[0].citizens,1);
+        assert.equal(Object.hasOwn(publicList.kingdoms[0],'treasury'),false);assert.equal(Object.hasOwn(publicList.kingdoms[0],'founder_id'),false);
+        assert.deepEqual((await call(B,'/kingdoms?q='+encodeURIComponent('Синтетическое'))).kingdoms,[]);
+        assert.deepEqual((await call(A,'/kingdoms?after='+publicId)).kingdoms,[]);
+        assert.deepEqual((await call(A,'/kingdoms?q='+encodeURIComponent('%'))).kingdoms,[]);
+        await call(A,'/kingdoms?limit=100',undefined,400);await call(C,'/kingdoms',undefined,404);
+        await pool.query('INSERT INTO beta_blocks(user_id,target_id) VALUES($1,$2)',[a.id,b.id]);
+        try{assert.deepEqual((await call(A,'/kingdoms')).kingdoms,[])}
+        finally{await pool.query('DELETE FROM beta_blocks WHERE user_id=$1 AND target_id=$2',[a.id,b.id])}
+        await pool.query('INSERT INTO beta_blocks(user_id,target_id) VALUES($1,$2)',[b.id,a.id]);
+        try{assert.deepEqual((await call(A,'/kingdoms')).kingdoms,[])}
+        finally{await pool.query('DELETE FROM beta_blocks WHERE user_id=$1 AND target_id=$2',[b.id,a.id])}
+
       }finally{if(extra.exitCode===null&&extra.signalCode===null){await new Promise(resolve=>{extra.once('exit',resolve);extra.kill('SIGTERM')})}}
     });
     await t.test('KruGo Live room lifecycle and access control',async()=>{

@@ -67,3 +67,16 @@ test('all non-config routes are behind the same fail-closed account guard',()=>{
   guard({user:{id:'pilot-a',persistent:true}},res,()=>next++);assert.equal(next,1);
  }
 });
+
+test('discovery input is bounded, normalized and rejects arbitrary filters',()=>{
+ assert.deepEqual(rv.discoveryInput({}),{q:'',limit:20,after:null});
+ assert.deepEqual(rv.discoveryInput({q:'  Лес  ',limit:'1',after:nonce}),{q:'Лес',limit:1,after:nonce});
+ for(const q of [{limit:'0'},{limit:'31'},{limit:'01'},{limit:['2']},{after:'invalid'},{q:'a'.repeat(41)},{q:'bad\ntext'},{visibility:'invite'}])assert.equal(rv.discoveryInput(q),null);
+});
+test('discovery requests bounded rows and returns a keyset cursor with no extra row',async()=>{
+ const rows=[{id:'one',name:'One'},{id:'two',name:'Two'}];let params;
+ const db={query:async(sql,args)=>{assert.ok(sql.includes("k.visibility='public'"));assert.ok(sql.includes('beta_blocks'));params=args;return {rows}}};
+ assert.deepEqual(await rv.discoverKingdoms(db,'pilot-a',{q:'%',limit:'1'}),{kingdoms:[rows[0]],nextCursor:'one'});
+ assert.deepEqual(params,['pilot-a',null,'%',2]);
+ assert.deepEqual(await rv.discoverKingdoms(db,'pilot-a',{limit:'2'}),{kingdoms:rows,nextCursor:null});
+});

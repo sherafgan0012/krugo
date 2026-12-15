@@ -187,13 +187,34 @@ async function foundKingdom(pool,uid,input){
  }catch(e){await c.query('ROLLBACK');throw e}
  finally{c.release()}
 }
+// Public discovery is deliberately read-only until citizenship approval is implemented.
+function discoveryInput(query={}){
+ if(!query||typeof query!=='object'||Array.isArray(query)||Object.keys(query).some(k=>!['q','limit','after'].includes(k)))return null;
+ const q=field(query.q===undefined?'':query.q,0,40);
+ if(q===null)return null;
+ const raw=query.limit===undefined?'20':query.limit;
+ if(typeof raw!=='string'||!/^[1-9]\d?$/.test(raw)||Number(raw)>30)return null;
+ const after=query.after===undefined?null:query.after;
+ if(after!==null&&(typeof after!=='string'||!UUID.test(after)))return null;
+ return {q,limit:Number(raw),after:after?.toLowerCase()||null};
+}
+async function discoverKingdoms(db,uid,query){
+ const options=discoveryInput(query);if(!options)throw problem(400,'invalid_discovery');
+ const {q,limit,after}=options;
+ const result=await db.query(
+  "SELECT k.id,k.slug,k.name,k.description,k.language,k.emblem,k.level,(SELECT count(*)::int FROM rv_members m JOIN beta_users u ON u.id=m.user_id WHERE m.kingdom_id=k.id AND m.status='citizen' AND u.username IS NOT NULL AND u.suspended_at IS NULL AND u.account_deleted_at IS NULL) AS citizens FROM rv_kingdoms k JOIN beta_users governor ON governor.id=k.governor_id WHERE k.status='active' AND k.visibility='public' AND governor.username IS NOT NULL AND governor.suspended_at IS NULL AND governor.account_deleted_at IS NULL AND ($2::uuid IS NULL OR k.id>$2::uuid) AND ($3='' OR strpos(lower(k.name||' '||k.description),lower($3))>0) AND NOT EXISTS (SELECT 1 FROM beta_blocks b WHERE (b.user_id=$1 AND (b.target_id=k.founder_id OR b.target_id=k.governor_id OR EXISTS (SELECT 1 FROM rv_members m WHERE m.kingdom_id=k.id AND m.user_id=b.target_id AND m.status='citizen'))) OR (b.target_id=$1 AND (b.user_id=k.founder_id OR b.user_id=k.governor_id OR EXISTS (SELECT 1 FROM rv_members m WHERE m.kingdom_id=k.id AND m.user_id=b.user_id AND m.status='citizen')))) ORDER BY k.id LIMIT $4",
+  [uid,after,q,limit+1]);
+ const kingdoms=result.rows.slice(0,limit);
+ return {kingdoms,nextCursor:result.rows.length>limit?kingdoms.at(-1).id:null};
+}
 function register(app,pool,auth,config=pilotConfig()){
  const guard=(req,res,next)=>allowed(req.user,config)?next():res.status(404).json({error:'roomverse_unavailable'});
  app.get('/api/roomverse/config',auth,(req,res)=>res.json({enabled:allowed(req.user,config)}));
  app.get('/api/roomverse/me',auth,guard,async(req,res)=>res.json({kingdom:await ownKingdom(pool,req.user.id)}));
+ app.get('/api/roomverse/kingdoms',auth,guard,async(req,res)=>{try{res.json(await discoverKingdoms(pool,req.user.id,req.query))}catch(e){if(e.status)return res.status(e.status).json({error:e.code});throw e}});
  app.post('/api/roomverse/kingdoms',auth,guard,async(req,res)=>{
   try{const result=await foundKingdom(pool,req.user.id,req.body);res.status(result.replayed?200:201).json({kingdom:result.kingdom})}
   catch(e){if(e.status)return res.status(e.status).json({error:e.code});if(e.code==='23505')return res.status(409).json({error:'kingdom_conflict'});throw e}
  });
 }
-module.exports={DEFAULTS,LEVELS,EMBLEMS,levelForXp,utcDay,pilotConfig,allowed,migrate,register,foundingInput,kingdomSlug,foundKingdom,ownKingdom};
+module.exports={DEFAULTS,LEVELS,EMBLEMS,levelForXp,utcDay,pilotConfig,allowed,migrate,register,foundingInput,kingdomSlug,foundKingdom,ownKingdom,discoveryInput,discoverKingdoms};
