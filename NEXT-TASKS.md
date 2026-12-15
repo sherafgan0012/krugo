@@ -1,0 +1,7 @@
+# Exact continuation
+1. Inspect latest development/roomverse-krugo head and reconcile the two small audit commits on a separate development branch (do not overwrite concurrent changes).
+2. In a checkout with dependencies, run from beta: npm ci (if lockfile exists; otherwise use repository install procedure), npm run check, npm run test:integration against disposable PostgreSQL, and node tests/layout.cjs with Playwright/Chromium. Record actual command results and candidate SHA. Reproduce the 393 px RU scheduled broadcast preview and verify its selector correction; do not weaken behavior assertions.
+3. Implement milestone A2 founder UI using existing disabled-by-default account gate and authenticated API. Ensure nonce is reused for identical retry, prevent duplicate submissions, escape strings, handle errors, preserve originating room draft, and test RU/EN and disabled/denied users.
+4. Alternate with Track B real-time chat scroll, delivery, chess move/clock and voice compact controls. Test two distinct synthetic accounts with disconnect/reconnect and slow network.
+5. Continue A3 citizenship/privacy, lifecycle handling, and subsequent milestones from beta/ROOMVERSE-ROADMAP.md. Do not enable pilot or deploy production until release criteria are met and authorized.
+For each change: audit, plan, implement, test, critical review, fix, retest, commit and update evidence files. Stop at real limits and record handoff.
