@@ -54,3 +54,14 @@ Updated 15 December 2026. Working branch: development/roomverse-krugo. This is a
 - Candidate source commit 608f4a424055820ada7f6e88c776de35d4380eb7; CI https://github.com/sherafgan0012/krugo/actions/runs/49444752653 (running at first check).
 - No screenshots were actually captured/visually inspected in this pass. Browser test assertions are not aesthetic judgment. Next: capture synthetic fixture screenshots for chat composer/menu, profile, live room, founding, membership and landscape at 320/393/768/1280; inspect the actual images; save comparison evidence.
 - Concurrent worker advanced this same branch from 620b0d8 to cac5294 (invitations) while initial inspection ran. The initial proposed batch stopped before writing; then files were re-read and updated with expected blob SHAs. Do not overwrite concurrent work or merge/deploy production.
+
+## Follow-up — persistent territory, treasury and gathering
+| Component | Status | Implementation and evidence | Remaining review |
+|---|---|---|---|
+| B.CH.14 inbox/event navigation refresh | Verified (native territory candidate) | Reconciled prior guarded session/request refreshes into active branch, preserving existing chat-stream login handling. Four targeted cases; native run 49516759320 integration/layout passed. | Multi-account device/latency tests |
+| A.07 local terrain artwork | Implemented | Decorative landscape retained and clearly labeled, actual state is the 3×3 grid. | Screenshot-based visual assessment |
+| A.08 persistent local plots | Verified (native territory candidate) | Nine ordered plots per kingdom; idempotent additive backfill, founding transaction insertion, member snapshot only, no fake fallback. Native integration + 24-configuration browser suite passed in 49516759320. | World-map allocation and construction queue still pending |
+| A.06 treasury history | Verified (native territory candidate) | Member-restricted stable cursor ledger; loading/error/empty states, read-only entries, pagination, no operation IDs; native integration/browser passed 49516759320. | Passive production settlement and real-device review |
+| A.10 daily gathering | Implemented, testing required | Four resources, 3 UTC actions per citizen, 10 base units, matching profession +5 when available, cap 5000, 1 rep/action, kingdom action XP cap 50/day, explicit confirmation and receipt. Native integration passed in 49517254269; latest UI/privacy candidate pending. | Full current layout, UTC boundary contention, profession selector/cooldown and balance playtest |
+| A.11 profession selection | Not implemented | Reward recognizes existing stored profession but no selector or change API yet. | Implement cross-kingdom-safe choice/change cooldown before enabling profession controls |
+| Privacy export | Implemented | Own action records exported, no nonce; latest native export test pending. | Verify account deletion/tombstone policy and retention before public release |
