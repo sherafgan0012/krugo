@@ -9,3 +9,8 @@
 2. Implement profession selection with server-authoritative matching bonus, first choice free and 7-day change cooldown across kingdom changes; explicit UI selection and permission/nonce/retry tests. Verify actual UTC day rollover and capacity/XP limits with disposable DB fixtures. Then passive accrual + ledger settlement.
 3. Implement building catalog and transaction-backed queue on the nine saved plots (farm, sawmill, quarry, market, town hall). Server costs, one queue, idempotency, ledger debits, server readiness, +20 XP exactly once; render actual building state and progress. Keep unsupported abilities locked and label decorative art.
 4. Alternate with Track B actual two-account chat/voice/chess, profile settings and composer menus; then world-map allocation, government, trade and events. Keep pilot off and production unchanged.
+
+## Next checkpoint
+1. Inspect latest combined candidate ae2928e and profession layout runs 49518994838/49519083336. Resolve failures, inspect rendered screenshots and preserve concurrent work.
+2. Implement server-authoritative building catalog, governor approval, one concurrent queue, nine slots, cost debits and idempotent completion with +20 XP exactly once. Connect visual plot state. Start farm and sawmill, then quarry, market, town hall. Passive production must settle prior rates and start on next UTC day; do not promise production until tested.
+3. Alternate with chat, profiles, chess and voice actual multi-account review; keep pilot off and production unchanged.
