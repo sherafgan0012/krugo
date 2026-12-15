@@ -4,3 +4,10 @@
 - New nested chat tests: 4/4 callbacks passed in supplemental V8 harness. ROOMVERSE UI suite: 6/6 callbacks passed (4 added, 2 inherited). JS syntax parsed for changed sources and browser fixture. Native check registered chat-menu-race.test.cjs.
 - Current source candidate 608f4a424055820ada7f6e88c776de35d4380eb7, run https://github.com/sherafgan0012/krugo/actions/runs/49444752653: integration: completed (success); layout: in_progress.
 - Added browser checks for four native landscape disclosures and responsive fit; no rendered screenshots personally inspected yet. No production data or media used.
+
+## Follow-up test evidence
+- Native run 49444752653: both jobs completed successfully (earlier micro audit).
+- Native run https://github.com/sherafgan0012/krugo/actions/runs/49516759320 (fd28ea1): integration and layout completed successfully, including saved plot/ledger browser tests.
+- Native run https://github.com/sherafgan0012/krugo/actions/runs/49517254269 (fd625f0): integration completed successfully, including concurrent gathering cap, duplicate request, conflicting nonce, ledger sums and unauthorized requests. Layout in progress when last checked.
+- Supplemental JS callback execution: 4/4 session refresh, 18/18 ROOMVERSE domain (includes reward and cursor checks), 7/7 ROOMVERSE UI (includes plot validation and reward capacity). Syntax parsed changed scripts. These are supplemental; native CI is authoritative.
+- Additional changes c516e75/a0b88df/f89ea33: own export action records, retry nonce race, export scoping tests; exact candidate run pending/in progress. No manual screenshots inspected, no actual production database access.
