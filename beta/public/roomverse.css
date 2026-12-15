@@ -30,3 +30,6 @@
 @media(max-width:420px){.rv-member-actions{flex-basis:100%}.rv-member-actions button,.rv-members-nav button{flex:1}}
 
 .rv-leave-link{color:var(--muted);background:transparent}.rv-notice .rv-members-nav [data-rv-members-action="leave"]{border-color:var(--line);font-weight:700}
+
+/* Illustrative starter terrain: no simulated ownership or fake built state. */
+.rv-terrain{display:grid;gap:10px;min-width:0;padding:14px;border:1px solid var(--line);border-radius:18px;background:var(--surface)}.rv-terrain-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.rv-terrain-heading small{font-size:10px;color:var(--muted);font-weight:750;letter-spacing:.06em}.rv-landscape{display:block;width:100%;height:auto;border-radius:12px;background:#c6d9a8}.rv-terrain-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.rv-terrain-options details{border:1px solid var(--line);border-radius:10px;min-width:0;padding:0 9px}.rv-terrain-options summary{min-height:44px;display:list-item;padding:12px 0;cursor:pointer;font-size:13px;font-weight:650;overflow-wrap:anywhere}.rv-terrain-options p{font-size:12px;padding:0 0 10px;color:var(--muted);line-height:1.45}@media(max-width:350px){.rv-terrain{padding:10px}.rv-terrain-options{grid-template-columns:1fr}}
