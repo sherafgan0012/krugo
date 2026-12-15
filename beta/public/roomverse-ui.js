@@ -43,9 +43,18 @@ function rvError(code){
  const pair=labels[code]||['Could not complete the request. Check your connection and try again.','Не удалось выполнить запрос. Проверьте соединение и повторите.'];return t(pair[0],pair[1]);
 }
 // Original landscape schematic: preview, not persisted territory or constructed buildings.
-function rvTerrainPreview(){
- const features=[['Forest','Лес','A future site for wood production.','Будущее место добычи древесины.'],['Meadow','Луг','A future site for farming.','Будущее место земледелия.'],['Mountain','Гора','A future site for stone extraction.','Будущее место добычи камня.'],['Settlement plots','Участки','Construction is not yet available.','Строительство пока недоступно.']];
- return '<section class="rv-terrain"><div class="rv-terrain-heading"><h2>'+t('Settlement landscape','Ландшафт поселения')+'</h2><small>'+t('PREVIEW','ПРЕДПРОСМОТР')+'</small></div><svg class="rv-landscape" viewBox="0 0 640 320" aria-hidden="true" focusable="false"><rect width="640" height="320" rx="18" fill="#c6d9a8"/><path d="M0 130 82 66 158 103 221 30 314 100 380 55 475 110 640 48V0H0Z" fill="#8da8a0"/><path d="M0 130 82 66 158 103 221 30 314 100 380 55 475 110 640 48" fill="none" stroke="#667f79" stroke-width="4"/><path d="m190 57 31-27 34 36-32-12-14 10zM350 76l30-21 25 20-25-9z" fill="#f3f5e8"/><path d="M0 200Q130 125 270 177T640 142V320H0Z" fill="#96b96d"/><path d="M500 0C460 80 550 114 490 170S380 243 445 320" fill="none" stroke="#ebecd0" stroke-width="35"/><path d="M500 0C460 80 550 114 490 170S380 243 445 320" fill="none" stroke="#66a5b7" stroke-width="24"/><path d="M0 270Q160 219 289 239T640 240" stroke="#d4b77a" stroke-width="15" stroke-linecap="round" fill="none"/><g fill="#386749" stroke="#274c36" stroke-width="2"><path d="m39 107-16 32h10l-17 26h46l-17-26h10z"/><path d="m91 126-17 34h10l-16 25h46l-17-25h10z"/><path d="m144 91-18 33h11l-18 27h50l-17-27h10z"/><path d="m58 180-15 29h9l-15 24h43l-15-24h9z"/><path d="m165 155-16 31h9l-17 26h48l-17-26h9z"/></g><g stroke="#826c42" stroke-width="2" fill="#e1cf9e" stroke-dasharray="6 4"><path d="m219 151 73-25 64 25-73 26z"/><path d="m297 184 73-25 63 25-73 26z"/><path d="m195 202 73-25 64 25-73 26z"/></g><g fill="#e5cb72"><circle cx="564" cy="197" r="5"/><circle cx="582" cy="179" r="4"/><circle cx="603" cy="207" r="5"/><circle cx="551" cy="218" r="3"/></g></svg><p class="rv-note">'+t('Illustrative terrain only. Your actual level and treasury are shown separately; territorial ownership and construction are not available yet.','Иллюстрация местности. Текущий уровень и казна показаны отдельно; владение территорией и строительство пока недоступны.')+'</p><div class="rv-terrain-options">'+features.map(([en,ru,descEn,descRu])=>'<details><summary>'+t(en,ru)+'</summary><p>'+t(descEn,descRu)+'</p></details>').join('')+'</div></section>';
+const rvTerrainTypes=Object.freeze({
+ forest:['Forest','Лес','#537c49','M12 2 4 14h5L3 20h18l-6-6h5z'],
+ meadow:['Meadow','Луг','#779747','M3 19q4-8 9 0 5-8 9 0M12 19V5m0 7 6-5m-6 7-6-6'],
+ mountain:['Mountain','Гора','#778c9c','M2 20 9 5l5 8 3-4 5 11z']
+});
+function rvValidPlots(plots){
+ return Array.isArray(plots)&&plots.length===9&&plots.every(p=>p&&Number.isInteger(p.slot)&&p.slot>=1&&p.slot<=9&&Object.hasOwn(rvTerrainTypes,p.terrain))&&new Set(plots.map(p=>p.slot)).size===9;
+}
+function rvTerrainPreview(plots){
+ if(!rvValidPlots(plots))return '<section class="rv-terrain"><h2>'+t('Settlement territory','Территория поселения')+'</h2><p role="status">'+t('Territory data is unavailable. Refresh your kingdom.','Данные территории недоступны. Обновите королевство.')+'</p></section>';
+ const grid=[...plots].sort((a,b)=>a.slot-b.slot).map(p=>{const [en,ru,color,icon]=rvTerrainTypes[p.terrain];return '<details class="rv-plot" data-rv-plot="'+p.slot+'"><summary><span class="rv-plot-art" style="--rv-plot-color:'+color+'">'+rvGlyph(icon)+'</span><span class="rv-plot-label"><b>'+t('Plot','Участок')+' '+p.slot+'</b><small>'+t(en,ru)+'</small></span></summary><p>'+t('Available building plot. Construction is not enabled yet.','Свободный участок. Строительство пока недоступно.')+'</p></details>'}).join('');
+ return '<section class="rv-terrain"><div class="rv-terrain-heading"><h2>'+t('Settlement territory','Территория поселения')+'</h2><small>'+t('9 SAVED PLOTS','9 СОХРАНЁННЫХ УЧАСТКОВ')+'</small></div><svg class="rv-landscape" viewBox="0 0 640 320" aria-hidden="true" focusable="false"><rect width="640" height="320" rx="18" fill="#c6d9a8"/><path d="M0 130 82 66 158 103 221 30 314 100 380 55 475 110 640 48V0H0Z" fill="#8da8a0"/><path d="M0 130 82 66 158 103 221 30 314 100 380 55 475 110 640 48" fill="none" stroke="#667f79" stroke-width="4"/><path d="m190 57 31-27 34 36-32-12-14 10zM350 76l30-21 25 20-25-9z" fill="#f3f5e8"/><path d="M0 200Q130 125 270 177T640 142V320H0Z" fill="#96b96d"/><path d="M500 0C460 80 550 114 490 170S380 243 445 320" fill="none" stroke="#ebecd0" stroke-width="35"/><path d="M500 0C460 80 550 114 490 170S380 243 445 320" fill="none" stroke="#66a5b7" stroke-width="24"/><path d="M0 270Q160 219 289 239T640 240" stroke="#d4b77a" stroke-width="15" stroke-linecap="round" fill="none"/><g fill="#386749" stroke="#274c36" stroke-width="2"><path d="m39 107-16 32h10l-17 26h46l-17-26h10z"/><path d="m91 126-17 34h10l-16 25h46l-17-25h10z"/><path d="m144 91-18 33h11l-18 27h50l-17-27h10z"/><path d="m58 180-15 29h9l-15 24h43l-15-24h9z"/><path d="m165 155-16 31h9l-17 26h48l-17-26h9z"/></g><g stroke="#826c42" stroke-width="2" fill="#e1cf9e" stroke-dasharray="6 4"><path d="m219 151 73-25 64 25-73 26z"/><path d="m297 184 73-25 63 25-73 26z"/><path d="m195 202 73-25 64 25-73 26z"/></g><g fill="#e5cb72"><circle cx="564" cy="197" r="5"/><circle cx="582" cy="179" r="4"/><circle cx="603" cy="207" r="5"/><circle cx="551" cy="218" r="3"/></g></svg><p class="rv-note">'+t('Landscape illustration above. The nine plots below are saved for your kingdom; select a plot to inspect it.','Выше — иллюстрация ландшафта. Девять участков ниже сохранены для вашего королевства; выберите участок для просмотра.')+'</p><div class="rv-terrain-options">'+grid+'</div></section>';
 }
 function rvPageContent(){
  const s=rvState;
@@ -61,7 +70,7 @@ function rvPageContent(){
   const title='<div class="rv-hero">'+rvShield(k.emblem)+'<div><small>'+t(stage[1],stage[2])+' · '+t(k.role==='governor'?'Governor':'Citizen',k.role==='governor'?'Губернатор':'Гражданин')+'</small><h1 data-rv-name>'+esc(k.name)+'</h1>'+(k.description?'<p>'+esc(k.description)+'</p>':'')+'</div></div>';
   const progress='<section class="rv-progress"><div><b>'+t('Civilization level','Уровень цивилизации')+' '+level+'</b><small>'+xp+' XP'+(next?' / '+next[0]+' XP':'')+'</small></div><progress aria-label="'+t('Civilization progression','Развитие цивилизации')+'" max="'+(next?next[0]-stage[0]:1)+'" value="'+(next?Math.min(next[0]-stage[0],Math.max(0,xp-stage[0])):1)+'"></progress></section>';
   const treasury='<h2>'+t('Treasury','Казна')+'</h2><div class="rv-treasury">'+Object.entries(rvResources).map(([id,[en,ru,icon]])=>'<div class="rv-resource" data-rv-resource="'+id+'"><span class="rv-resource-icon rv-'+id+'">'+rvGlyph(icon)+'</span><div><small>'+t(en,ru)+'</small><b>'+Math.max(0,Number(k.treasury?.[id])||0).toLocaleString(lang==='ru'?'ru-RU':'en-GB')+'</b></div></div>').join('')+'</div>';
-  return frame(title+rvTerrainPreview()+progress+treasury+rvMembershipNav(s)+'<p class="rv-note">'+t('Your kingdom and starting treasury are saved independently of live rooms. Gathering and construction are not available in this milestone.','Королевство и начальная казна сохраняются независимо от эфиров. Сбор ресурсов и строительство пока недоступны.')+'</p><button type="button" class="rv-refresh" data-rv-refresh>'+t('Refresh kingdom','Обновить королевство')+'</button>');
+  return frame(title+rvTerrainPreview(k.plots)+progress+treasury+'<button type="button" class="rv-refresh" data-rv-members-view="ledger">'+t('Treasury history','История казны')+' ›</button>'+rvMembershipNav(s)+'<p class="rv-note">'+t('Your kingdom and starting treasury are saved independently of live rooms. Gathering and construction are not available in this milestone.','Королевство и начальная казна сохраняются независимо от эфиров. Сбор ресурсов и строительство пока недоступны.')+'</p><button type="button" class="rv-refresh" data-rv-refresh>'+t('Refresh kingdom','Обновить королевство')+'</button>');
  }
  const d=s.draft,locked=s.submitting;
  const options=(values,current)=>values.map(([id,en,ru])=>'<option value="'+id+'" '+(current===id?'selected':'')+'>'+t(en,ru)+'</option>').join('');
@@ -130,6 +139,7 @@ function rvMemberButton(action,id,label,disabled){
 }
 function rvMembershipHTML(s){
  const p=s.membershipPanel,discover=p.view==='discover',queue=p.view==='queue';
+ if(p.view==='ledger')return rvLedgerHTML(p);
  if(['invites','invite-send'].includes(p.view))return rvInvitesHTML(s,p);
  if(p.view==='leave')return '<h1>'+t('Leave your kingdom?','Покинуть королевство?')+'</h1><div class="rv-notice"><b>'+esc(s.kingdom?.name||'')+'</b><p>'+t('You will lose citizenship, not the shared kingdom or its treasury. You must wait 24 hours before joining or founding another kingdom.','Вы потеряете гражданство, но не королевство и его казну. Перед вступлением в другое королевство или его основанием нужно подождать 24 часа.')+'</p>'+(s.kingdom?.role==='governor'?'<p>'+t('An eligible citizen will become interim governor. If nobody remains eligible, the kingdom will remain dormant.','Подходящий гражданин станет временным губернатором. Если таких граждан нет, королевство останется неактивным.')+'</p>':'')+'<div class="rv-members-nav"><button type="button" data-rv-members-view="home" '+(p.busy?'disabled':'')+'>'+t('Cancel','Отмена')+'</button>'+rvMemberButton('leave',s.kingdom.id,t(p.busy?'Leaving…':'Confirm departure',p.busy?'Выход…':'Подтвердить выход'),p.busy)+'</div>'+(p.error?'<p role="alert" class="error">'+esc(rvError(p.error))+'</p>':'')+'</div>';
 
@@ -147,11 +157,22 @@ function rvMembershipHTML(s){
  return '<div class="rv-members-nav"><button type="button" data-rv-members-view="home">'+t('Back to kingdom','Назад в королевство')+'</button><button type="button" data-rv-members-refresh '+(p.busy?'disabled':'')+'>'+t('Refresh','Обновить')+'</button></div><h1>'+title+'</h1>'+search+(p.error?'<p role="alert" class="error">'+esc(rvError(p.error))+'</p>':'')+(p.busy?'<p role="status">'+t('Updating…','Обновление…')+'</p>':'')+'<div class="rv-members-list">'+(rows||(!p.busy&&!p.error?'<p class="rv-notice">'+t('Nothing to display.','Нет записей.')+'</p>':''))+'</div>'+(discover&&p.next?'<button data-rv-members-more '+(p.busy?'disabled':'')+'>'+t('Load more','Загрузить ещё')+'</button>':'');
 }
 const rvMemberCurrent=(s,p)=>rvCurrent(s)&&rvOnPage()&&s.membershipPanel===p;
+function rvLedgerHTML(p){
+ const rows=p.entries.map(e=>{const label=Object.hasOwn(rvResources,e.resource)?rvResources[e.resource]:null,reason=e.reason==='founding'?t('Founding grant','Начальный капитал'):e.reason;const time=new Date(e.created_at);return '<article class="rv-ledger-row"><div><b>'+esc(label?t(label[0],label[1]):t('Resource','Ресурс'))+'</b><small>'+esc(reason||'')+' · '+esc(Number.isFinite(time.getTime())?time.toLocaleString(lang==='ru'?'ru-RU':'en-GB'):'')+'</small></div><strong class="'+(e.delta<0?'rv-debit':'rv-credit')+'">'+(e.delta>0?'+':'')+esc(String(e.delta))+'</strong></article>'}).join('');
+ return '<div class="rv-members-nav"><button type="button" data-rv-members-view="home">'+t('Back to kingdom','Назад в королевство')+'</button><button type="button" data-rv-members-refresh '+(p.busy?'disabled':'')+'>'+t('Refresh','Обновить')+'</button></div><h1>'+t('Treasury history','История казны')+'</h1><p class="rv-note">'+t('Recorded changes to your shared treasury.','Записанные изменения общей казны.')+'</p>'+(p.error?'<p role="alert" class="error">'+esc(rvError(p.error))+'</p>':'')+(p.busy?'<p role="status">'+t('Updating…','Обновление…')+'</p>':'')+'<div class="rv-ledger-list">'+(rows||(!p.busy&&!p.error?'<p class="rv-notice">'+t('No transactions yet.','Пока нет операций.')+'</p>':''))+'</div>'+(p.next?'<button type="button" data-rv-members-more '+(p.busy?'disabled':'')+'>'+t('Load more','Загрузить ещё')+'</button>':'');
+}
 async function rvMembersFetch(s,p,append=false){
  if(!rvMemberCurrent(s,p)||p.busy)return;
  p.busy=true;p.error='';rvPaint();
  try{
-  if(['invites','invite-send'].includes(p.view)){
+  if(p.view==='ledger'){
+   const query=new URLSearchParams({limit:'20'});if(append&&p.next)query.set('after',p.next);
+   const data=await api('/roomverse/kingdoms/'+encodeURIComponent(s.kingdom.id)+'/ledger?'+query);
+   if(!rvMemberCurrent(s,p))return;
+   const items=Array.isArray(data.entries)?data.entries:[];
+   const seen=new Set(),merged=[];for(const e of [...(append?p.entries:[]),...items]){if(!e||typeof e.id!=='string'||seen.has(e.id))continue;seen.add(e.id);merged.push(e)}
+   p.entries=merged;p.next=data.nextCursor&&data.nextCursor!==query.get('after')?data.nextCursor:null;
+  }else if(['invites','invite-send'].includes(p.view)){
    const data=await api(p.view==='invite-send'?'/roomverse/kingdoms/'+encodeURIComponent(s.kingdom.id)+'/invitations':'/roomverse/invitations');
    if(rvMemberCurrent(s,p))p.invitations=Array.isArray(data[p.view==='invite-send'?'candidates':'invitations'])?data[p.view==='invite-send'?'candidates':'invitations']:[];
   }else if(p.view==='discover'){
@@ -171,8 +192,8 @@ async function rvMembersFetch(s,p,append=false){
 function rvMembersView(view){
  const s=rvState;if(!rvCurrent(s)||!rvOnPage()||s.submitting)return;
  if(view==='home'){s.membershipPanel=null;rvLoad(s);return}
- if(!['discover','own','queue','leave','invites','invite-send'].includes(view)||view==='discover'&&s.kingdom||view==='queue'&&s.kingdom?.role!=='governor'||view==='leave'&&!s.kingdom||view==='invite-send'&&s.kingdom?.role!=='governor')return;
- const p={view,query:'',kingdoms:[],applications:[],invitations:[],next:null,busy:false,error:''};s.membershipPanel=p;if(view==='leave')rvPaint();else rvMembersFetch(s,p);
+ if(!['discover','own','queue','leave','invites','invite-send','ledger'].includes(view)||view==='discover'&&s.kingdom||view==='queue'&&s.kingdom?.role!=='governor'||['leave','ledger'].includes(view)&&!s.kingdom||view==='invite-send'&&s.kingdom?.role!=='governor')return;
+ const p={view,query:'',kingdoms:[],applications:[],invitations:[],entries:[],next:null,busy:false,error:''};s.membershipPanel=p;if(view==='leave')rvPaint();else rvMembersFetch(s,p);
 }
 async function rvMembersAction(action,id){
  const s=rvState,p=s?.membershipPanel;if(!p||!rvMemberCurrent(s,p)||p.busy)return;
