@@ -1685,3 +1685,20 @@ body.room-focused .lv-screen .lv-media{max-height:48%;overflow:auto;overscroll-b
 
 /* Chess-only arena: the single game card retains a useful width. */
 .ga-page .ga-grid{grid-template-columns:minmax(0,420px);justify-content:start}.ga-page .ga-grid .ga-card{width:100%}
+
+/* Audio controls live in the room heading; consent and settings are separate dialogs. */
+.lv-party .wp-party-actions{display:flex;align-items:center;gap:6px;flex:none}
+.lv-party #liveaudio{flex:none;min-width:0;margin:0;padding:0}
+.wp-audio-quick{display:flex;align-items:center;gap:4px}
+.lv-party .wp-audio-button{display:grid;place-items:center;flex:none;width:36px;height:36px;min-width:36px;padding:0;border:1px solid #ffffff29;background:#ffffff18;color:#fff;border-radius:50%;box-shadow:none}
+.lv-party .wp-audio-button svg{width:19px;height:19px;display:block}
+.lv-party .wp-audio-button.is-on{background:#356e58;border-color:#96d8b8;color:#fff}
+.lv-party .wp-audio-button:disabled{opacity:.5}
+.wp-audio-dialog{display:grid;gap:11px;min-width:0}
+.wp-audio-dialog>.check{display:flex;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45}
+.wp-audio-dialog>.check input{flex:none;margin-top:3px}
+.wp-audio-dialog .voice-box{margin:0;padding:0;background:transparent;border:0;max-height:none;overflow:visible}
+.wp-audio-dialog .voice-people:empty{display:none}
+.wp-audio-dialog .voice-controls{gap:7px;flex-wrap:wrap}
+.wp-audio-dialog .voice-controls button{min-height:40px}
+@media(max-width:680px){.wp-party-header{gap:5px}.wp-party-header>div:first-child small{display:none}.lv-party .wp-party-actions{gap:5px}.lv-party .wp-audio-button{width:34px;height:34px;min-width:34px}.lv-party #wp-games .lr-action{min-height:34px;padding:6px 9px}.lv-party #wp-games .lr-action svg{width:18px;height:18px}.lv-party .wp-seat-caption{margin-top:5px}.lv-party .wp-party-header{margin-bottom:7px}}
