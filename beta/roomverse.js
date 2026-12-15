@@ -256,7 +256,7 @@ async function foundKingdom(pool,uid,input){
   }
   const id=randomUUID(),operation=randomUUID();
   await c.query('INSERT INTO rv_kingdoms(id,slug,name,description,visibility,language,emblem,founder_id,governor_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$8)',[id,kingdomSlug(data.name,id),data.name,data.description,data.visibility,data.language,data.emblem,uid]);
-  await c.query("INSERT INTO rv_members(kingdom_id,user_id,status,joined_at,role) VALUES($1,$2,'citizen',now(),'governor')",[id,uid]);
+  await c.query("INSERT INTO rv_members(kingdom_id,user_id,status,joined_at,role,profession) VALUES($1,$2,'citizen',now(),'governor',(SELECT profession FROM rv_professions WHERE user_id=$2))",[id,uid]);
   await c.query("INSERT INTO rv_plots(kingdom_id,slot,terrain) SELECT $1,p.slot,p.terrain FROM (VALUES "+STARTER_PLOTS_SQL+") AS p(slot,terrain)",[id]);
   const {gold,food,wood,stone}=DEFAULTS.treasury;
   await c.query('INSERT INTO rv_resources(kingdom_id,gold,food,wood,stone) VALUES($1,$2,$3,$4,$5)',[id,gold,food,wood,stone]);
@@ -368,7 +368,7 @@ async function decideCitizenship(pool,uid,id,applicationId,input,config){
   if(action==='approve'){
    if(!accounts.get(a.user_id)?.eligible||!config.ids.has(a.user_id)||await blockedInKingdom(c,id,a.user_id))throw problem(404,'application_unavailable');
    await checkJoin(c,id,a.user_id);
-   const joined=await c.query("INSERT INTO rv_members(kingdom_id,user_id,status,joined_at,role) VALUES($1,$2,'citizen',now(),'citizen') ON CONFLICT (kingdom_id,user_id) DO UPDATE SET status='citizen',joined_at=now(),role='citizen' WHERE rv_members.status IN ('departed','applicant') RETURNING user_id",[id,a.user_id]);
+   const joined=await c.query("INSERT INTO rv_members(kingdom_id,user_id,status,joined_at,role,profession) VALUES($1,$2,'citizen',now(),'citizen',(SELECT profession FROM rv_professions WHERE user_id=$2)) ON CONFLICT (kingdom_id,user_id) DO UPDATE SET status='citizen',joined_at=now(),role='citizen',profession=EXCLUDED.profession WHERE rv_members.status IN ('departed','applicant') RETURNING user_id",[id,a.user_id]);
    if(!joined.rowCount)throw problem(409,'membership_conflict');
    await closeApplications(c,a.user_id,applicationId);
   }
@@ -480,7 +480,7 @@ async function decideInvitation(pool,uid,id,invitationId,input,config){
   if(action==='accept'){
    if(k.governor_id!==i.inviter_id||!accounts.get(i.inviter_id)?.eligible||!config.ids.has(i.inviter_id)||!await governorValid(c,k)||!await connectedAccounts(c,i.inviter_id,uid)||await blockedInKingdom(c,id,uid))throw problem(404,'invitation_unavailable');
    await checkJoin(c,id,uid);
-   const joined=await c.query("INSERT INTO rv_members(kingdom_id,user_id,status,joined_at,role) VALUES($1,$2,'citizen',now(),'citizen') ON CONFLICT (kingdom_id,user_id) DO UPDATE SET status='citizen',joined_at=now(),role='citizen' WHERE rv_members.status IN ('departed','applicant') RETURNING user_id",[id,uid]);
+   const joined=await c.query("INSERT INTO rv_members(kingdom_id,user_id,status,joined_at,role,profession) VALUES($1,$2,'citizen',now(),'citizen',(SELECT profession FROM rv_professions WHERE user_id=$2)) ON CONFLICT (kingdom_id,user_id) DO UPDATE SET status='citizen',joined_at=now(),role='citizen',profession=EXCLUDED.profession WHERE rv_members.status IN ('departed','applicant') RETURNING user_id",[id,uid]);
    if(!joined.rowCount)throw problem(409,'membership_conflict');
    await closeApplications(c,uid,null,invitationId);
   }
