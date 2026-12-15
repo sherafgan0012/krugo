@@ -7,6 +7,7 @@ const DEFAULTS=Object.freeze({
  concurrentConstruction:1,maxCitizens:50,votingHours:24,electionHours:48,governorTermDays:14,worldTerritories:144,
  resourceCap:5000,catchUpDays:7,actionXpCap:50,leaveCooldownHours:24
 });
+const BUILDINGS=Object.freeze(Object.fromEntries(Object.entries({farm:{wood:50},sawmill:{wood:40,stone:30},quarry:{wood:60},market:{wood:100,stone:50},townhall:{wood:150,stone:100}}).map(([k,v])=>[k,Object.freeze(v)])));
 const LEVELS=Object.freeze([0,100,300,750,1500,3000]);
 const EMBLEMS=Object.freeze(['oak','sun','mountain','wave','star','tower']);
 function levelForXp(xp){
@@ -56,6 +57,23 @@ CREATE TABLE IF NOT EXISTS rv_plots (
 INSERT INTO rv_plots(kingdom_id,slot,terrain)
  SELECT k.id,p.slot,p.terrain FROM rv_kingdoms k CROSS JOIN (VALUES ${STARTER_PLOTS_SQL}) AS p(slot,terrain)
  ON CONFLICT (kingdom_id,slot) DO NOTHING;
+CREATE TABLE IF NOT EXISTS rv_buildings (
+ id uuid PRIMARY KEY,
+ kingdom_id uuid NOT NULL,
+ slot smallint NOT NULL,
+ kind text NOT NULL CHECK (kind IN ('farm','sawmill','quarry','market','townhall')),
+ status text NOT NULL DEFAULT 'building' CHECK (status IN ('building','completed')),
+ builder_id text NOT NULL REFERENCES beta_users(id),
+ nonce uuid NOT NULL,
+ build_started_at timestamptz NOT NULL,
+ ready_at timestamptz NOT NULL,
+ completed_at timestamptz,
+ FOREIGN KEY(kingdom_id,slot) REFERENCES rv_plots(kingdom_id,slot),
+ UNIQUE(kingdom_id,slot), UNIQUE(kingdom_id,kind), UNIQUE(builder_id,nonce),
+ CHECK (ready_at>=build_started_at),
+ CHECK ((status='completed' AND completed_at>=ready_at AND completed_at IS NOT NULL) OR (status='building' AND completed_at IS NULL))
+);
+CREATE UNIQUE INDEX IF NOT EXISTS rv_buildings_one_queue ON rv_buildings(kingdom_id) WHERE status='building';
 CREATE INDEX IF NOT EXISTS rv_kingdoms_discovery_idx ON rv_kingdoms (created_at DESC,id) WHERE status='active' AND visibility='public';
 CREATE TABLE IF NOT EXISTS rv_members (
  kingdom_id uuid NOT NULL REFERENCES rv_kingdoms(id),
@@ -224,10 +242,10 @@ function kingdomSlug(name,id){
 }
 function problem(status,code){return Object.assign(Error(code),{status,code})}
 async function ownKingdom(db,uid,id=null){
- const q=await db.query("SELECT k.id,k.slug,k.name,k.description,k.visibility,k.language,k.emblem,k.xp,k.level,k.version,m.role,COALESCE(pr.profession,m.profession) AS profession,pr.changed_at AS profession_changed_at,(pr.changed_at IS NULL OR pr.changed_at+interval '168 hours'<=now()) AS profession_can_change,m.reputation,(SELECT count(*)::int FROM rv_actions a WHERE a.user_id=$1 AND a.day_utc=(now() AT TIME ZONE 'UTC')::date) AS actions_used,(k.founder_id=$1) AS founder,r.gold,r.food,r.wood,r.stone,COALESCE((SELECT jsonb_agg(jsonb_build_object('slot',p.slot,'terrain',p.terrain) ORDER BY p.slot) FROM rv_plots p WHERE p.kingdom_id=k.id),'[]'::jsonb) AS plots FROM rv_members m JOIN rv_kingdoms k ON k.id=m.kingdom_id JOIN rv_resources r ON r.kingdom_id=k.id LEFT JOIN rv_professions pr ON pr.user_id=m.user_id WHERE m.user_id=$1 AND m.status='citizen' AND k.status='active' AND ($2::uuid IS NULL OR k.id=$2)",[uid,id]);
+ const q=await db.query("SELECT k.id,k.slug,k.name,k.description,k.visibility,k.language,k.emblem,k.xp,k.level,k.version,m.role,COALESCE(pr.profession,m.profession) AS profession,pr.changed_at AS profession_changed_at,(pr.changed_at IS NULL OR pr.changed_at+interval '168 hours'<=now()) AS profession_can_change,m.reputation,(SELECT count(*)::int FROM rv_actions a WHERE a.user_id=$1 AND a.day_utc=(now() AT TIME ZONE 'UTC')::date) AS actions_used,(k.founder_id=$1) AS founder,r.gold,r.food,r.wood,r.stone,COALESCE((SELECT jsonb_agg(jsonb_build_object('slot',p.slot,'terrain',p.terrain) ORDER BY p.slot) FROM rv_plots p WHERE p.kingdom_id=k.id),'[]'::jsonb) AS plots,COALESCE((SELECT jsonb_agg(jsonb_build_object('id',b.id,'kind',b.kind,'slot',b.slot,'status',b.status,'build_started_at',b.build_started_at,'ready_at',b.ready_at,'completed_at',b.completed_at,'can_complete',b.status='building' AND b.ready_at<=clock_timestamp()) ORDER BY b.slot) FROM rv_buildings b WHERE b.kingdom_id=k.id),'[]'::jsonb) AS buildings FROM rv_members m JOIN rv_kingdoms k ON k.id=m.kingdom_id JOIN rv_resources r ON r.kingdom_id=k.id LEFT JOIN rv_professions pr ON pr.user_id=m.user_id WHERE m.user_id=$1 AND m.status='citizen' AND k.status='active' AND ($2::uuid IS NULL OR k.id=$2)",[uid,id]);
  const row=q.rows[0];if(!row)return null;
  const {gold,food,wood,stone,...kingdom}=row;
- return {...kingdom,treasury:{gold,food,wood,stone}};
+ return {...kingdom,treasury:{gold,food,wood,stone},building_catalog:BUILDINGS,construction_minutes:DEFAULTS.constructionMinutes};
 }
 async function foundKingdom(pool,uid,input){
  const data=foundingInput(input);if(!data)throw problem(400,'invalid_kingdom');
@@ -578,6 +596,59 @@ async function chooseProfession(pool,uid,id,body){
   return {result:{profession,changed_at:row.changed_at},kingdom:await ownKingdom(c,uid,id),replayed:false};
  });
 }
+function buildingInput(body){
+ if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length!==3||!Object.hasOwn(BUILDINGS,body.kind)||!Number.isInteger(body.slot)||body.slot<1||body.slot>DEFAULTS.constructionSlots||typeof body.nonce!=='string'||!UUID.test(body.nonce))return null;
+ return {kind:body.kind,slot:body.slot,nonce:body.nonce.toLowerCase()};
+}
+function buildingCost(kind,treasury){
+ if(!Object.hasOwn(BUILDINGS,kind))throw problem(400,'invalid_building');
+ const costs=BUILDINGS[kind];
+ if(Object.entries(costs).some(([resource,cost])=>!Number.isSafeInteger(treasury?.[resource])||treasury[resource]<cost))throw problem(409,'insufficient_resources');
+ return costs;
+}
+async function constructionMember(c,uid,id){
+ const actor=(await accountLocks(c,[uid])).get(uid);
+ if(!actor?.eligible||!actor.signed_in)throw problem(403,'account_unavailable');
+ const realm=(await c.query("SELECT k.id,k.xp,k.governor_id,m.role FROM rv_kingdoms k JOIN rv_members m ON m.kingdom_id=k.id AND m.user_id=$1 AND m.status='citizen' WHERE k.id=$2 AND k.status='active' FOR UPDATE OF k",[uid,id])).rows[0];
+ if(!realm)throw problem(404,'kingdom_unavailable');return realm;
+}
+async function startBuilding(pool,uid,id,body){
+ const input=buildingInput(body);if(!input||!validKingdom(id))throw problem(400,'invalid_building');
+ const {kind,slot,nonce}=input;
+ return transaction(pool,async c=>{
+  const realm=await constructionMember(c,uid,id);
+  const old=(await c.query('SELECT id,kingdom_id,kind,slot FROM rv_buildings WHERE builder_id=$1 AND nonce=$2',[uid,nonce])).rows[0];
+  if(old){if(old.kingdom_id!==realm.id||old.kind!==kind||old.slot!==slot)throw problem(409,'nonce_conflict');return {building_id:old.id,kingdom:await ownKingdom(c,uid,id),replayed:true}}
+  if(realm.role!=='governor'||realm.governor_id!==uid)throw problem(403,'governor_required');
+  if(!(await c.query('SELECT 1 FROM rv_plots WHERE kingdom_id=$1 AND slot=$2',[id,slot])).rowCount)throw problem(404,'plot_unavailable');
+  const existing=(await c.query('SELECT kind,slot,status FROM rv_buildings WHERE kingdom_id=$1',[id])).rows;
+  if(existing.some(b=>b.slot===slot))throw problem(409,'plot_occupied');
+  if(existing.some(b=>b.kind===kind))throw problem(409,'building_exists');
+  if(existing.some(b=>b.status==='building'))throw problem(409,'construction_busy');
+  const treasury=(await c.query('SELECT gold,food,wood,stone FROM rv_resources WHERE kingdom_id=$1 FOR UPDATE',[id])).rows[0];
+  const costs=buildingCost(kind,treasury),buildingId=randomUUID();
+  await c.query("INSERT INTO rv_buildings(id,kingdom_id,slot,kind,builder_id,nonce,build_started_at,ready_at) SELECT $1,$2,$3,$4,$5,$6,ts,ts+($7::int*interval '1 minute') FROM (SELECT clock_timestamp() AS ts) t",[buildingId,id,slot,kind,uid,nonce,DEFAULTS.constructionMinutes]);
+  await c.query('UPDATE rv_resources SET wood=wood-$2,stone=stone-$3,version=version+1 WHERE kingdom_id=$1',[id,costs.wood||0,costs.stone||0]);
+  for(const [resource,cost] of Object.entries(costs))await c.query("INSERT INTO rv_ledger(id,kingdom_id,resource,delta,reason,operation_id) VALUES($1,$2,$3,$4,'construction',$5)",[randomUUID(),id,resource,-cost,buildingId]);
+  await c.query("INSERT INTO rv_audit(kingdom_id,actor_id,action,target) VALUES($1,$2,'construction_started',$3)",[id,uid,buildingId]);
+  return {building_id:buildingId,kingdom:await ownKingdom(c,uid,id),replayed:false};
+ });
+}
+async function completeBuilding(pool,uid,id,buildingId,body){
+ if(!validKingdom(id)||!validKingdom(buildingId)||!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length)throw problem(400,'invalid_building');
+ return transaction(pool,async c=>{
+  const realm=await constructionMember(c,uid,id);
+  const b=(await c.query('SELECT status,ready_at<=clock_timestamp() AS ready FROM rv_buildings WHERE kingdom_id=$1 AND id=$2 FOR UPDATE',[id,buildingId])).rows[0];
+  if(!b)throw problem(404,'building_unavailable');
+  if(b.status==='completed')return {building_id:buildingId,kingdom:await ownKingdom(c,uid,id),replayed:true};
+  if(!b.ready)throw problem(409,'construction_not_ready');
+  await c.query("UPDATE rv_buildings SET status='completed',completed_at=clock_timestamp() WHERE id=$1",[buildingId]);
+  const xp=realm.xp+20;
+  await c.query('UPDATE rv_kingdoms SET xp=$2,level=$3,version=version+1,updated_at=now() WHERE id=$1',[id,xp,levelForXp(xp)]);
+  await c.query("INSERT INTO rv_audit(kingdom_id,actor_id,action,target) VALUES($1,$2,'construction_completed',$3)",[id,uid,buildingId]);
+  return {building_id:buildingId,kingdom:await ownKingdom(c,uid,id),replayed:false};
+ });
+}
 function register(app,pool,auth,config=pilotConfig()){
  const guard=(req,res,next)=>allowed(req.user,config)?next():res.status(404).json({error:'roomverse_unavailable'});
  app.get('/api/roomverse/config',auth,(req,res)=>res.json({enabled:allowed(req.user,config)}));
@@ -585,6 +656,8 @@ function register(app,pool,auth,config=pilotConfig()){
  app.get('/api/roomverse/kingdoms',auth,guard,async(req,res)=>{try{res.json(await discoverKingdoms(pool,req.user.id,req.query))}catch(e){if(e.status)return res.status(e.status).json({error:e.code});throw e}});
 
  const handle=fn=>async(req,res)=>{try{await fn(req,res)}catch(e){if(e.status)return res.status(e.status).json({error:e.code});if(e.code==='23505')return res.status(409).json({error:'membership_conflict'});throw e}};
+ app.post('/api/roomverse/kingdoms/:id/buildings',auth,guard,handle(async(req,res)=>{const r=await startBuilding(pool,req.user.id,req.params.id,req.body);res.status(r.replayed?200:201).json({building_id:r.building_id,kingdom:r.kingdom})}));
+ app.post('/api/roomverse/kingdoms/:id/buildings/:buildingId/complete',auth,guard,handle(async(req,res)=>{const r=await completeBuilding(pool,req.user.id,req.params.id,req.params.buildingId,req.body);res.json({building_id:r.building_id,kingdom:r.kingdom})}));
  app.post('/api/roomverse/kingdoms/:id/profession',auth,guard,handle(async(req,res)=>{const r=await chooseProfession(pool,req.user.id,req.params.id,req.body);res.status(r.replayed?200:201).json({result:r.result,kingdom:r.kingdom})}));
  app.post('/api/roomverse/kingdoms/:id/actions',auth,guard,handle(async(req,res)=>{const r=await gatherResource(pool,req.user.id,req.params.id,req.body);res.status(r.replayed?200:201).json({result:r.result,kingdom:r.kingdom})}));
  app.get('/api/roomverse/kingdoms/:id/ledger',auth,guard,handle(async(req,res)=>res.json(await ownLedger(pool,req.user.id,req.params.id,req.query))));
@@ -603,4 +676,4 @@ function register(app,pool,auth,config=pilotConfig()){
   catch(e){if(e.status)return res.status(e.status).json({error:e.code});if(e.code==='23505')return res.status(409).json({error:'kingdom_conflict'});throw e}
  });
 }
-module.exports={professionInput,professionDecision,chooseProfession,gatherInput,gatherReward,gatherResource,ledgerInput,ownLedger,DEFAULTS,LEVELS,EMBLEMS,levelForXp,utcDay,pilotConfig,allowed,migrate,register,foundingInput,kingdomSlug,foundKingdom,ownKingdom,discoveryInput,discoverKingdoms,applicationInput,decisionInput,applyCitizenship,decideCitizenship,leaveInput,leaveKingdom,accountDeleted,invitationInput,invitationDecision,sendInvitation,decideInvitation};
+module.exports={BUILDINGS,buildingInput,buildingCost,startBuilding,completeBuilding,professionInput,professionDecision,chooseProfession,gatherInput,gatherReward,gatherResource,ledgerInput,ownLedger,DEFAULTS,LEVELS,EMBLEMS,levelForXp,utcDay,pilotConfig,allowed,migrate,register,foundingInput,kingdomSlug,foundKingdom,ownKingdom,discoveryInput,discoverKingdoms,applicationInput,decisionInput,applyCitizenship,decideCitizenship,leaveInput,leaveKingdom,accountDeleted,invitationInput,invitationDecision,sendInvitation,decideInvitation};
