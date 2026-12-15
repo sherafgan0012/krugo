@@ -1,0 +1,5 @@
+# Next micro-development cycle
+1. Inspect latest branch head and run 49444752653; preserve concurrent changes. Fix actual failed assertions without weakening them. Inspect native CI and screenshot artifacts if available; capture before/after screenshots on synthetic fixtures at 320/393/768/1280 RU/EN and three palettes.
+2. Chat: review every plus menu option, context menu, selection toolbar, search/history, group/private header; add delayed multi-message forwarding, current message info and reply-delete browser tests; verify keyboard, focus, touch, scroll, and two independent test accounts. Reconcile pass2 session refresh fixes.
+3. ROOMVERSE: verify application, withdrawal, approval, invitation accept/revoke, departure and lifecycle with real isolated PostgreSQL and separate synthetic accounts. Preserve transactional locking and permission boundaries. Implement server-backed terrain/plot schema and update landscape from real state; no fictional built structures.
+4. Alternate with profiles, live host/participant controls, chess, homepage and navigation. Update COMPONENT-AUDIT.md per component. Keep pilot off, production unchanged and no paid services.
