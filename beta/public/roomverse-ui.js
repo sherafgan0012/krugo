@@ -68,19 +68,21 @@ async function rvLoad(s){
  if(!rvCurrent(s)||s.access!==true||s.loadBusy||s.submitting)return;
  s.loadBusy=true;s.status='loading';s.error='';rvPaint();
  try{const result=await api('/roomverse/me');if(rvCurrent(s)){s.kingdom=result?.kingdom||null;s.status='ready';rvPaint()}}
- catch(e){if(rvCurrent(s)){s.status='error';s.error=e.message;rvPaint()}}
+ catch(e){if(rvCurrent(s)){if(rvDenied(s,e))rvPaintEntries();else{s.status='error';s.error=e.message}rvPaint()}}
  finally{s.loadBusy=false}
 }
+function rvSetRoom(s,room){const next=room||null;if(s.room!==next||!next)s.draft.attach=false;s.room=next}
+function rvDenied(s,e){if(e?.status!==401&&e?.status!==404)return false;s.access=false;s.kingdom=null;s.attempt=null;s.status='idle';s.error='';s.draft.attach=false;return true}
 function rvOpen(room){
  const s=rvEnsure();if(!s||s.access!==true)return;
  const e=room?get(room):null;if(room&&(!e?.joined||!e.host||!e.live_topic))return;
- s.room=room||null;if(!room)s.draft.attach=false;
+ rvSetRoom(s,room);
  s.status='loading';s.error='';document.querySelector('.overlay')?.remove();
  tab='profile';profileSection='roomverse';active=null;person=null;render();window.scrollTo(0,0);
 }
 function rvBack(){
  const s=rvState,room=s?.room;
- if(s)s.room=null;
+ if(s)rvSetRoom(s,null);
  if(room&&get(room)?.joined){chat(room);return}
  tab='profile';profileSection='home';active=null;person=null;render();
 }
@@ -99,7 +101,7 @@ async function rvSubmit(form){
  try{payload=rvPayload(s,()=>crypto.randomUUID())}catch{s.error='network';rvPaint();return}
  s.submitting=true;s.error='';rvPaint();
  try{const data=await api('/roomverse/kingdoms',payload);if(rvCurrent(s)){s.kingdom=data.kingdom;s.status='ready';s.attempt=null;s.draft.attach=false}}
- catch(e){if(rvCurrent(s)){s.error=e.message;s.status='ready'}}
+ catch(e){if(rvCurrent(s)){if(rvDenied(s,e))rvPaintEntries();else{s.error=e.message;s.status='ready'}}}
  finally{if(rvCurrent(s)){s.submitting=false;rvPaint()}}
 }
 document.addEventListener('input',ev=>{const f=ev.target.closest('#rv-found');if(f&&rvState&&!rvState.submitting)rvRead(f,rvState)});
