@@ -14,3 +14,9 @@
 
 ## Profession checkpoint
 Previous gathering candidate 49517436514 integration and layout both passed. Profession candidate 49519083336 integration passed; layout pending when checked. Latest combined candidate ae2928e awaiting full CI. Building queue, passive production, world territory and actual device/visual review remain outstanding.
+
+## Construction checkpoint
+- Previous combined profession/chat run 49519177975: integration and layout both passed.
+- Construction base run 49519895490 and progress run 49519962000 integration both passed. Latest full candidate 77a54d5 (49520179812) queued at last check; browser jobs pending. Verify before release.
+- Building completion currently requires a member to press Complete after refreshing server readiness; no auto-completion, ticking countdown, building demolition/upgrades or passive production yet. Market/town hall do not unlock unimplemented trade/governance.
+- Physical-device multiplayer and manual screenshot review remain open; keep private pilot disabled and main/production untouched.
