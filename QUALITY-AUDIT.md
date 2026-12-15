@@ -1,0 +1,4 @@
+# Micro-level audit — 15 December 2026
+See COMPONENT-AUDIT.md for component statuses, findings, improvements and test evidence. Source candidate 608f4a4, branch development/roomverse-krugo.
+Track B/C: asynchronous nested chat menu detail, mutation, clipboard and forwarding actions are bound to their originating conversation/navigation/overlay. Reply preview updates after edits and clears on deletion. Track A: concurrent citizenship application, departure and invitation work retained; explicit room consent reset; pilot revocation clears cached membership and request nonces. Landscape preview is original responsive SVG with native disclosures, not persisted territory. No production readiness scores assigned. Actual screenshot assessment and real-device testing remain open.
+CI 49444752653: integration: completed (success); layout: in_progress.
