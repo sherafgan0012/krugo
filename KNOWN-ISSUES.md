@@ -6,3 +6,8 @@
 - Landscape is explicitly a preview, not persisted map; actual terrain, building plots, buildings, economy, professions, politics, world map, trade and events outstanding.
 - Profile nested settings, authentication, moderation, notification behavior, physical installation, accessibility and performance require individual audit.
 - Preserve pilot off and main unchanged. No known-critical-free claim.
+
+## Follow-up status
+- Previous micro candidate 49444752653: integration and layout passed. Territory/ledger/session-refresh candidate 49516759320: both passed. Gathering candidate 49517254269 integration passed; layout was still running when last inspected. Latest privacy/nonce/export changes need their exact-candidate CI.
+- Local plot grid and daily actions now implemented; still missing profession selection/cooldown, passive production, transactional building queue, visual actual buildings and world map.
+- Need two-device real-time chess/chat/voice, manual screenshot review, account lifecycle/privacy and release validation. Pilot remains off. No deploy.
