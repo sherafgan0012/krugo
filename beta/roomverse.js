@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS rv_members (
 CREATE UNIQUE INDEX IF NOT EXISTS rv_members_one_citizenship ON rv_members(user_id) WHERE status='citizen';
 CREATE INDEX IF NOT EXISTS rv_members_user_idx ON rv_members(user_id,status);
 CREATE INDEX IF NOT EXISTS rv_members_kingdom_idx ON rv_members(kingdom_id,status);
+CREATE UNIQUE INDEX IF NOT EXISTS rv_members_one_governor ON rv_members(kingdom_id) WHERE status='citizen' AND role='governor';
 CREATE TABLE IF NOT EXISTS rv_room_links (
  event_id text PRIMARY KEY REFERENCES beta_events(id) ON DELETE CASCADE,
  kingdom_id uuid NOT NULL REFERENCES rv_kingdoms(id),
@@ -195,6 +196,7 @@ async function foundKingdom(pool,uid,input){
   if(data.eventId)await c.query('INSERT INTO rv_room_links(event_id,kingdom_id) VALUES($1,$2)',[data.eventId,id]);
   await c.query('INSERT INTO rv_creation_requests(user_id,nonce,kingdom_id,request_hash) VALUES($1,$2,$3,$4)',[uid,nonce,id,fingerprint]);
   await c.query("INSERT INTO rv_audit(actor_id,kingdom_id,action) VALUES($1,$2,'kingdom_created')",[uid,id]);
+  await closeApplications(c,uid);
   const kingdom=await ownKingdom(c,uid,id);
   if(!kingdom)throw Error('Founding transaction did not create an active citizenship');
   await c.query('COMMIT');return {kingdom,replayed:false};
@@ -296,7 +298,9 @@ async function decideCitizenship(pool,uid,id,applicationId,input,config){
   if(action==='approve'){
    if(!accounts.get(a.user_id)?.eligible||!config.ids.has(a.user_id)||await blockedInKingdom(c,id,a.user_id))throw problem(404,'application_unavailable');
    await checkJoin(c,id,a.user_id);
-   await c.query("INSERT INTO rv_members(kingdom_id,user_id,status,joined_at,role) VALUES($1,$2,'citizen',now(),'citizen') ON CONFLICT (kingdom_id,user_id) DO UPDATE SET status='citizen',joined_at=now(),role='citizen' WHERE rv_members.status IN ('departed','applicant')",[id,a.user_id]);
+   const joined=await c.query("INSERT INTO rv_members(kingdom_id,user_id,status,joined_at,role) VALUES($1,$2,'citizen',now(),'citizen') ON CONFLICT (kingdom_id,user_id) DO UPDATE SET status='citizen',joined_at=now(),role='citizen' WHERE rv_members.status IN ('departed','applicant') RETURNING user_id",[id,a.user_id]);
+   if(!joined.rowCount)throw problem(409,'membership_conflict');
+   await closeApplications(c,a.user_id,applicationId);
   }
   const application=(await c.query('UPDATE rv_applications SET status=$2,decided_at=now(),decided_by=$3 WHERE id=$1 RETURNING id,kingdom_id,user_id,status,created_at,decided_at',[applicationId,status,uid])).rows[0];
   await c.query('INSERT INTO rv_audit(actor_id,kingdom_id,action,target) VALUES($1,$2,$3,$4)',[uid,id,'citizenship_'+status,applicationId]);
@@ -316,6 +320,48 @@ async function governorApplications(db,uid,id,config){
  const visible=[];for(const row of q.rows)if(!await blockedInKingdom(db,id,row.user_id))visible.push(row);
  return {applications:visible};
 }
+
+// Called under the same account lock used by founding and approval. Pending
+// requests elsewhere are closed atomically with the new citizenship.
+async function closeApplications(c,uid,except=null){
+ await c.query("WITH changed AS (UPDATE rv_applications SET status='withdrawn',decided_at=now(),decided_by=$1 WHERE user_id=$1 AND status='pending' AND ($2::uuid IS NULL OR id<>$2::uuid) RETURNING id,kingdom_id) INSERT INTO rv_audit(actor_id,kingdom_id,action,target,reason) SELECT $1,kingdom_id,'citizenship_withdrawn',id::text,'account_or_membership_changed' FROM changed",[uid,except]);
+}
+function leaveInput(body){return !!body&&typeof body==='object'&&!Array.isArray(body)&&Object.keys(body).length===1&&body.confirm===true}
+async function retireMembership(c,uid,id,reason){
+ const k=(await c.query('SELECT id,governor_id,status FROM rv_kingdoms WHERE id=$1 FOR UPDATE',[id])).rows[0];
+ if(!k)throw problem(404,'kingdom_unavailable');
+ const member=(await c.query('SELECT status,role FROM rv_members WHERE kingdom_id=$1 AND user_id=$2 FOR UPDATE',[id,uid])).rows[0];
+ if(member?.status==='departed')return {left:true,replayed:true};
+ if(member?.status!=='citizen'&&!(reason==='account_deleted'&&member?.status==='suspended'))throw problem(404,'membership_unavailable');
+ await c.query("UPDATE rv_members SET status='departed',role='citizen',departed_at=now() WHERE kingdom_id=$1 AND user_id=$2",[id,uid]);
+ await c.query("INSERT INTO rv_audit(actor_id,kingdom_id,action,reason) VALUES($1,$2,'citizenship_departed',$3)",[uid,id,reason]);
+ if(k.governor_id===uid){
+  // Deterministic interim succession, not an election. If no eligible citizen
+  // remains, keep the kingdom and its treasury dormant without a governor.
+  const successor=(await c.query("SELECT m.user_id FROM rv_members m JOIN beta_users u ON u.id=m.user_id WHERE m.kingdom_id=$1 AND m.status='citizen' AND u.username IS NOT NULL AND u.suspended_at IS NULL AND u.account_deleted_at IS NULL ORDER BY m.joined_at,m.user_id LIMIT 1",[id])).rows[0]?.user_id||null;
+  if(successor)await c.query("UPDATE rv_members SET role='governor' WHERE kingdom_id=$1 AND user_id=$2",[id,successor]);
+  await c.query('UPDATE rv_kingdoms SET governor_id=$2,version=version+1,updated_at=now() WHERE id=$1',[id,successor]);
+  await c.query("INSERT INTO rv_audit(actor_id,kingdom_id,action,target,reason) VALUES($1,$2,'governor_succession',$3,$4)",[uid,id,successor,reason]);
+ }
+ return {left:true,replayed:false};
+}
+async function leaveKingdom(pool,uid,id,body){
+ if(!validKingdom(id)||!leaveInput(body))throw problem(400,'invalid_departure');
+ return transaction(pool,async c=>{
+  const actor=(await accountLocks(c,[uid])).get(uid);
+  if(!actor?.eligible||!actor.signed_in)throw problem(403,'account_unavailable');
+  const result=await retireMembership(c,uid,id,'voluntary');
+  await closeApplications(c,uid);
+  return result;
+ });
+}
+// The existing account deletion transaction already holds the user's row lock.
+// Run even when ROOMVERSE is disabled so historical civilizations survive deletion.
+async function accountDeleted(c,uid){
+ const memberships=(await c.query("SELECT kingdom_id FROM rv_members WHERE user_id=$1 AND status IN ('citizen','suspended') ORDER BY kingdom_id",[uid])).rows;
+ for(const m of memberships)await retireMembership(c,uid,m.kingdom_id,'account_deleted');
+ await closeApplications(c,uid);
+}
 function register(app,pool,auth,config=pilotConfig()){
  const guard=(req,res,next)=>allowed(req.user,config)?next():res.status(404).json({error:'roomverse_unavailable'});
  app.get('/api/roomverse/config',auth,(req,res)=>res.json({enabled:allowed(req.user,config)}));
@@ -324,6 +370,7 @@ function register(app,pool,auth,config=pilotConfig()){
 
  const handle=fn=>async(req,res)=>{try{await fn(req,res)}catch(e){if(e.status)return res.status(e.status).json({error:e.code});if(e.code==='23505')return res.status(409).json({error:'membership_conflict'});throw e}};
  app.get('/api/roomverse/applications',auth,guard,handle(async(req,res)=>res.json(await ownApplications(pool,req.user.id))));
+ app.post('/api/roomverse/kingdoms/:id/leave',auth,guard,handle(async(req,res)=>{await leaveKingdom(pool,req.user.id,req.params.id,req.body);res.json({left:true})}));
  app.get('/api/roomverse/kingdoms/:id/applications',auth,guard,handle(async(req,res)=>res.json(await governorApplications(pool,req.user.id,req.params.id,config))));
  app.post('/api/roomverse/kingdoms/:id/applications',auth,guard,handle(async(req,res)=>{const r=await applyCitizenship(pool,req.user.id,req.params.id,req.body,config);res.status(r.replayed?200:201).json({application:r.application})}));
  app.post('/api/roomverse/kingdoms/:id/applications/:applicationId',auth,guard,handle(async(req,res)=>{const r=await decideCitizenship(pool,req.user.id,req.params.id,req.params.applicationId,req.body,config);res.json({application:r.application})}));
@@ -332,4 +379,4 @@ function register(app,pool,auth,config=pilotConfig()){
   catch(e){if(e.status)return res.status(e.status).json({error:e.code});if(e.code==='23505')return res.status(409).json({error:'kingdom_conflict'});throw e}
  });
 }
-module.exports={DEFAULTS,LEVELS,EMBLEMS,levelForXp,utcDay,pilotConfig,allowed,migrate,register,foundingInput,kingdomSlug,foundKingdom,ownKingdom,discoveryInput,discoverKingdoms,applicationInput,decisionInput,applyCitizenship,decideCitizenship};
+module.exports={DEFAULTS,LEVELS,EMBLEMS,levelForXp,utcDay,pilotConfig,allowed,migrate,register,foundingInput,kingdomSlug,foundKingdom,ownKingdom,discoveryInput,discoverKingdoms,applicationInput,decisionInput,applyCitizenship,decideCitizenship,leaveInput,leaveKingdom,accountDeleted};

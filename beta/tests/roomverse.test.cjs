@@ -98,3 +98,9 @@ test('membership operations are gated and reject malformed input before database
   guard({user:{id:'a',persistent:true}},res,()=>{throw Error('must not pass')});assert.equal(status,404);
  }
 });
+
+test('departure requires explicit confirmation and rejects spoofed account identifiers',async()=>{
+ assert.equal(rv.leaveInput({confirm:true}),true);
+ for(const body of [null,{}, {confirm:'true'},{confirm:false},{confirm:true,userId:'other'}])assert.equal(rv.leaveInput(body),false);
+ await assert.rejects(rv.leaveKingdom(null,'a',nonce,{confirm:false}),e=>e.status===400);
+});

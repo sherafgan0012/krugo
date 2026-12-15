@@ -160,6 +160,30 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
         // Remove only capacity fixture rows in the disposable test database, so later unrelated tests are unaffected.
         await pool.query("DELETE FROM rv_members WHERE user_id LIKE 'rv-cap-%'");
         await pool.query("DELETE FROM beta_users WHERE id LIKE 'rv-cap-%'");
+        // E founds a second public kingdom, the losing capacity applicant joins it.
+        const loser=winner===D?F:D,loserId=winner===D?f.id:d.id,losingApplication=winner===D?idF:id;
+        const newRealm=(await call(E,'/kingdoms',{name:'Fictional succession realm',visibility:'public',language:'en',emblem:'sun',nonce:randomUUID()},201)).kingdom;
+        const newPath='/kingdoms/'+newRealm.id+'/applications',newApplication=randomUUID();
+        await call(loser,newPath,{nonce:newApplication},201);
+        await call(E,newPath+'/'+newApplication,{action:'approve'});
+        assert.equal((await call(loser,'/applications')).applications.find(a=>a.id===losingApplication).status,'withdrawn');
+        assert.equal((await call(loser,'/me')).kingdom.id,newRealm.id);
+        await call(E,'/kingdoms/'+newRealm.id+'/leave',{confirm:false},400);
+        await call(A,'/kingdoms/'+newRealm.id+'/leave',{confirm:true},404);
+        await call(E,'/kingdoms/'+newRealm.id+'/leave',{confirm:true});await call(E,'/kingdoms/'+newRealm.id+'/leave',{confirm:true});
+        assert.deepEqual(await call(E,'/me'),{kingdom:null});
+        assert.equal((await call(loser,'/me')).kingdom.role,'governor');
+        assert.equal((await pool.query('SELECT governor_id FROM rv_kingdoms WHERE id=$1',[newRealm.id])).rows[0].governor_id,loserId);
+        await call(E,applications,{nonce:randomUUID()},409);
+        const exportData=await loser.call('/api/account/export');
+        assert.ok(exportData.roomverse_memberships.some(m=>m.kingdom_id===newRealm.id&&m.role==='governor'));
+        assert.ok(exportData.roomverse_applications.some(a=>a.id===newApplication&&a.status==='approved'));
+        await loser.call('/api/account/delete',{password:pass,confirm:'DELETE'});
+        const remaining=(await pool.query('SELECT k.governor_id,k.status,r.gold FROM rv_kingdoms k JOIN rv_resources r ON r.kingdom_id=k.id WHERE k.id=$1',[newRealm.id])).rows[0];
+        assert.deepEqual(remaining,{governor_id:null,status:'active',gold:200});
+        assert.equal((await pool.query('SELECT status FROM rv_members WHERE kingdom_id=$1 AND user_id=$2',[newRealm.id,loserId])).rows[0].status,'departed');
+        assert.equal((await pool.query("SELECT count(*)::int AS n FROM rv_audit WHERE kingdom_id=$1 AND action='governor_succession'",[newRealm.id])).rows[0].n,2);
+
 
 
       }finally{if(extra.exitCode===null&&extra.signalCode===null){await new Promise(resolve=>{extra.once('exit',resolve);extra.kill('SIGTERM')})}}

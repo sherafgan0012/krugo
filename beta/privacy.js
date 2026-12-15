@@ -56,9 +56,14 @@ function register(app,pool,auth){
  live_follows:'SELECT host_id,created_at FROM beta_live_follows WHERE follower_id=$1',
  live_reactions:'SELECT event_id,emoji,created_at FROM beta_live_reactions WHERE user_id=$1',
  live_seen:'SELECT event_id,seen_at FROM beta_live_seen WHERE user_id=$1',
+ roomverse_memberships:'SELECT kingdom_id,status,role,profession,joined_at,departed_at,reputation FROM rv_members WHERE user_id=$1',
+ roomverse_applications:'SELECT id,kingdom_id,status,created_at,decided_at FROM rv_applications WHERE user_id=$1',
+ roomverse_foundations:'SELECT id,name,description,visibility,language,emblem,created_at FROM rv_kingdoms WHERE founder_id=$1',
  blocked:'SELECT target_id FROM beta_blocks WHERE user_id=$1'
  };let data={exported_at:new Date().toISOString(),scope:'Own account data and selected relationship records. No passwords, session secrets, recovery codes, other users’ private messages or restricted moderation records.'};for(const [k,sql] of Object.entries(queries))data[k]=(await c.query(sql,[id])).rows;await c.query('COMMIT');res.json(data)}catch(e){await c.query('ROLLBACK');throw e}finally{c.release()}});
  app.post('/api/account/delete',auth,guarded(async(req,res)=>{if(req.body?.confirm!=='DELETE')return res.status(400).json({error:'Explicit deletion confirmation required'});const pw=await reauthenticate(req,res);if(!pw)return;const id=req.user.id,c=await pool.connect();try{await c.query('BEGIN');const q=await c.query('SELECT id FROM beta_users WHERE id=$1 AND password_hash=$2 AND suspended_at IS NULL AND account_deleted_at IS NULL FOR UPDATE',[id,pw]);if(!q.rowCount){await c.query('ROLLBACK');return res.status(409).json({error:'Account changed; sign in again'})}
+ // Preserve shared civilizations while ending the deleted account's citizenship.
+ await require('./roomverse').accountDeleted(c,id);
  // Keep a minimal non-login tombstone for foreign keys and restricted safety records.
  await c.query("INSERT INTO beta_event_notices(event_id,user_id,kind,notice_key) SELECT e.id,m.user_id,'cancelled','cancelled' FROM beta_events e JOIN beta_members m ON m.event_id=e.id WHERE e.host=$1 AND e.deleted_at IS NULL AND e.completed_at IS NULL AND m.user_id<>$1 ON CONFLICT DO NOTHING",[id]);
  await c.query('DELETE FROM beta_vk_flows WHERE user_id=$1',[id]);
