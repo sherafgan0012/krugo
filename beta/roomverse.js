@@ -1,5 +1,6 @@
 'use strict';
-// A1: permanent, opt-in domain. No game mutations are exposed at this milestone.
+// Permanent, opt-in domain. All writes are server-authoritative.
+const {randomUUID,createHash}=require('node:crypto');
 const DEFAULTS=Object.freeze({
  treasury:Object.freeze({gold:200,food:200,wood:200,stone:150}),
  dailyActions:3,gatherAmount:10,professionBonus:5,constructionSlots:9,constructionMinutes:10,
@@ -117,9 +118,82 @@ async function migrate(pool){
  }catch(e){await c.query('ROLLBACK');throw e}
  finally{c.release()}
 }
+
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const validId=id=>typeof id==='string'&&/^[a-zA-Z0-9-]{1,70}$/.test(id);
+function field(value,min,max){
+ if(typeof value!=='string'||/[\p{Cc}\p{Cf}\p{Cs}]/u.test(value))return null;
+ const text=value.normalize('NFKC').trim().replace(/\s+/gu,' ');
+ return Array.from(text).length>=min&&Array.from(text).length<=max?text:null;
+}
+function foundingInput(body){
+ if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!['name','description','visibility','language','emblem','eventId','nonce'].includes(k)))return null;
+ const name=field(body.name,3,40),description=field(body.description===undefined?'':body.description,0,160);
+ if(name===null||description===null||!['public','invite'].includes(body.visibility)||!['ru','en','any'].includes(body.language)||!EMBLEMS.includes(body.emblem)||typeof body.nonce!=='string'||!UUID.test(body.nonce))return null;
+ const eventId=body.eventId??null;
+ if(eventId!==null&&!validId(eventId))return null;
+ return {name,description,visibility:body.visibility,language:body.language,emblem:body.emblem,eventId,nonce:body.nonce.toLowerCase()};
+}
+function kingdomSlug(name,id){
+ const base=name.normalize('NFKD').toLowerCase().replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,36).replace(/-+$/,'')||'kingdom';
+ return base+'-'+id.toLowerCase();
+}
+function problem(status,code){return Object.assign(Error(code),{status,code})}
+async function ownKingdom(db,uid,id=null){
+ const q=await db.query("SELECT k.id,k.slug,k.name,k.description,k.visibility,k.language,k.emblem,k.xp,k.level,k.version,m.role,(k.founder_id=$1) AS founder,r.gold,r.food,r.wood,r.stone FROM rv_members m JOIN rv_kingdoms k ON k.id=m.kingdom_id JOIN rv_resources r ON r.kingdom_id=k.id WHERE m.user_id=$1 AND m.status='citizen' AND k.status='active' AND ($2::uuid IS NULL OR k.id=$2)",[uid,id]);
+ const row=q.rows[0];if(!row)return null;
+ const {gold,food,wood,stone,...kingdom}=row;
+ return {...kingdom,treasury:{gold,food,wood,stone}};
+}
+async function foundKingdom(pool,uid,input){
+ const data=foundingInput(input);if(!data)throw problem(400,'invalid_kingdom');
+ const {nonce,...details}=data;
+ const fingerprint=createHash('sha256').update(JSON.stringify(details)).digest('hex');
+ const c=await pool.connect();
+ try{
+  await c.query('BEGIN');
+  const user=await c.query("SELECT id FROM beta_users WHERE id=$1 AND username IS NOT NULL AND suspended_at IS NULL AND account_deleted_at IS NULL AND expires>now() FOR UPDATE",[uid]);
+  if(!user.rowCount)throw problem(403,'account_unavailable');
+  const previous=(await c.query('SELECT kingdom_id,request_hash FROM rv_creation_requests WHERE user_id=$1 AND nonce=$2',[uid,nonce])).rows[0];
+  if(previous){
+   if(previous.request_hash!==fingerprint)throw problem(409,'nonce_conflict');
+   const kingdom=await ownKingdom(c,uid,previous.kingdom_id);
+   if(!kingdom)throw problem(409,'kingdom_unavailable');
+   await c.query('COMMIT');return {kingdom,replayed:true};
+  }
+  const member=await c.query("SELECT 1 FROM rv_members WHERE user_id=$1 AND status='citizen'",[uid]);
+  if(member.rowCount)throw problem(409,'already_citizen');
+  const cooldown=await c.query("SELECT 1 FROM rv_members WHERE user_id=$1 AND status='departed' AND departed_at>now()-interval '24 hours' LIMIT 1",[uid]);
+  if(cooldown.rowCount)throw problem(409,'citizenship_cooldown');
+  if(data.eventId){
+   const room=await c.query("SELECT id FROM beta_events e WHERE e.id=$1 AND e.host=$2 AND e.live_topic IS NOT NULL AND e.live_ended_at IS NULL AND e.live_ends_at>now() AND e.deleted_at IS NULL AND EXISTS (SELECT 1 FROM beta_members m WHERE m.event_id=e.id AND m.user_id=$2) FOR UPDATE",[data.eventId,uid]);
+   if(!room.rowCount)throw problem(403,'room_host_required');
+   if((await c.query('SELECT 1 FROM rv_room_links WHERE event_id=$1',[data.eventId])).rowCount)throw problem(409,'room_already_linked');
+  }
+  const id=randomUUID(),operation=randomUUID();
+  await c.query('INSERT INTO rv_kingdoms(id,slug,name,description,visibility,language,emblem,founder_id,governor_id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$8)',[id,kingdomSlug(data.name,id),data.name,data.description,data.visibility,data.language,data.emblem,uid]);
+  await c.query("INSERT INTO rv_members(kingdom_id,user_id,status,joined_at,role) VALUES($1,$2,'citizen',now(),'governor')",[id,uid]);
+  const {gold,food,wood,stone}=DEFAULTS.treasury;
+  await c.query('INSERT INTO rv_resources(kingdom_id,gold,food,wood,stone) VALUES($1,$2,$3,$4,$5)',[id,gold,food,wood,stone]);
+  for(const [resource,amount] of Object.entries(DEFAULTS.treasury)){
+   await c.query("INSERT INTO rv_ledger(id,kingdom_id,resource,delta,reason,operation_id) VALUES($1,$2,$3,$4,'founding',$5)",[randomUUID(),id,resource,amount,operation]);
+  }
+  if(data.eventId)await c.query('INSERT INTO rv_room_links(event_id,kingdom_id) VALUES($1,$2)',[data.eventId,id]);
+  await c.query('INSERT INTO rv_creation_requests(user_id,nonce,kingdom_id,request_hash) VALUES($1,$2,$3,$4)',[uid,nonce,id,fingerprint]);
+  await c.query("INSERT INTO rv_audit(actor_id,kingdom_id,action) VALUES($1,$2,'kingdom_created')",[uid,id]);
+  const kingdom=await ownKingdom(c,uid,id);
+  if(!kingdom)throw Error('Founding transaction did not create an active citizenship');
+  await c.query('COMMIT');return {kingdom,replayed:false};
+ }catch(e){await c.query('ROLLBACK');throw e}
+ finally{c.release()}
+}
 function register(app,pool,auth,config=pilotConfig()){
- app.get('/api/roomverse/config',auth,(req,res)=>{
-  res.json({enabled:allowed(req.user,config)});
+ const guard=(req,res,next)=>allowed(req.user,config)?next():res.status(404).json({error:'roomverse_unavailable'});
+ app.get('/api/roomverse/config',auth,(req,res)=>res.json({enabled:allowed(req.user,config)}));
+ app.get('/api/roomverse/me',auth,guard,async(req,res)=>res.json({kingdom:await ownKingdom(pool,req.user.id)}));
+ app.post('/api/roomverse/kingdoms',auth,guard,async(req,res)=>{
+  try{const result=await foundKingdom(pool,req.user.id,req.body);res.status(result.replayed?200:201).json({kingdom:result.kingdom})}
+  catch(e){if(e.status)return res.status(e.status).json({error:e.code});if(e.code==='23505')return res.status(409).json({error:'kingdom_conflict'});throw e}
  });
 }
-module.exports={DEFAULTS,LEVELS,EMBLEMS,levelForXp,utcDay,pilotConfig,allowed,migrate,register};
+module.exports={DEFAULTS,LEVELS,EMBLEMS,levelForXp,utcDay,pilotConfig,allowed,migrate,register,foundingInput,kingdomSlug,foundKingdom,ownKingdom};

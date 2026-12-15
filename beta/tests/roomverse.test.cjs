@@ -20,7 +20,7 @@ test('flag fails closed; explicit persistent-account allowlist is required',()=>
  assert.equal(rv.allowed(user,cfg),true);assert.equal(rv.allowed({...user,persistent:false},cfg),false);assert.equal(rv.allowed({id:'stranger',persistent:true},cfg),false);
 });
 test('authenticated config discloses only per-account access',()=>{
- let handler;const auth=()=>{};rv.register({get(path,middleware,fn){assert.equal(path,'/api/roomverse/config');assert.equal(middleware,auth);handler=fn}},null,auth,rv.pilotConfig({ROOMVERSE_ENABLED:'true',ROOMVERSE_PILOT_USER_IDS:'pilot-a'}));
+ let handler;const auth=()=>{};rv.register({get(path,middleware,fn){assert.equal(middleware,auth);if(path==='/api/roomverse/config')handler=fn},post(){}},null,auth,rv.pilotConfig({ROOMVERSE_ENABLED:'true',ROOMVERSE_PILOT_USER_IDS:'pilot-a'}));
  const output=user=>{let result;handler({user},{json:data=>{result=data}});return result};
  assert.deepEqual(output({id:'pilot-a',persistent:true}),{enabled:true});
  assert.deepEqual(output({id:'stranger',persistent:true}),{enabled:false});
@@ -31,5 +31,39 @@ test('migration uses one transaction with an advisory lock, rolls back and relea
   const pool={connect:async()=>({query:async sql=>{calls.push(sql);if(failure&&sql.includes('CREATE TABLE'))throw Error('DDL failure')},release(){released=true}})};
   if(failure)await assert.rejects(rv.migrate(pool),/DDL failure/);else await rv.migrate(pool);
   assert.equal(calls[0],'BEGIN');assert.ok(calls[1].includes('pg_advisory_xact_lock'));assert.ok(calls[2].includes('rv_members_one_citizenship'));assert.equal(calls.at(-1),failure?'ROLLBACK':'COMMIT');assert.equal(released,true);
+ }
+});
+
+const nonce='00000000-0000-4000-8000-000000000001';
+const input={name:'  Лесное   королевство  ',description:'  Fictional   realm ',language:'ru',visibility:'invite',emblem:'oak',nonce};
+test('founding input normalizes Unicode and whitespace without accepting client balances or user IDs',()=>{
+ assert.deepEqual(rv.foundingInput(input),{name:'Лесное королевство',description:'Fictional realm',visibility:'invite',language:'ru',emblem:'oak',eventId:null,nonce});
+ assert.equal(rv.foundingInput({...input,gold:9999}),null);
+ assert.equal(rv.foundingInput({...input,userId:'other'}),null);
+ assert.equal(rv.foundingInput({...input,description:null}),null);
+ assert.equal(rv.foundingInput({...input,name:'ab'}),null);
+ assert.equal(rv.foundingInput({...input,name:'a'.repeat(41)}),null);
+ assert.equal(rv.foundingInput({...input,name:'king\u202e dom'}),null);
+ assert.equal(rv.foundingInput({...input,description:'bad\ntext'}),null);
+ assert.equal(rv.foundingInput({...input,visibility:'secret'}),null);
+ assert.equal(rv.foundingInput({...input,emblem:'javascript:foo'}),null);
+ assert.equal(rv.foundingInput({...input,nonce:'wrong'}),null);
+ assert.equal(rv.foundingInput({...input,eventId:'../../other'}),null);
+});
+test('slug is bounded, unique by generated ID, and works for non-Latin names',()=>{
+ assert.equal(rv.kingdomSlug('  Forest & River  ',nonce),'forest-river-'+nonce);
+ assert.equal(rv.kingdomSlug('Лесное королевство',nonce),'kingdom-'+nonce);
+ assert.ok(rv.kingdomSlug('x'.repeat(40),nonce).length<=80);
+});
+test('all non-config routes are behind the same fail-closed account guard',()=>{
+ const handlers=new Map(),auth=()=>{};
+ const app={get:(p,...h)=>handlers.set(p,h),post:(p,...h)=>handlers.set(p,h)};
+ rv.register(app,null,auth,rv.pilotConfig({ROOMVERSE_ENABLED:'true',ROOMVERSE_PILOT_USER_IDS:'pilot-a'}));
+ for(const path of ['/api/roomverse/me','/api/roomverse/kingdoms']){
+  const [authenticate,guard]=handlers.get(path);assert.equal(authenticate,auth);
+  let status,next=0;const res={status:n=>{status=n;return res},json(){}};
+  guard({user:{id:'other',persistent:true}},res,()=>next++);assert.equal(status,404);assert.equal(next,0);
+  guard({user:{id:'pilot-a',persistent:false}},res,()=>next++);assert.equal(next,0);
+  guard({user:{id:'pilot-a',persistent:true}},res,()=>next++);assert.equal(next,1);
  }
 });

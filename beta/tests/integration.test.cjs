@@ -14,8 +14,8 @@ const code=randomBytes(24).toString('hex'),adminCode=randomBytes(32).toString('h
 const port=18742,base='http://127.0.0.1:'+port;
 const pass='Fictional-test-password-2026';
 let child;
-function client(){let cookie='';return {async call(route,body,status=200){const res=await fetch(base+route,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(cookie?{Cookie:cookie}:{})},body:body===undefined?undefined:JSON.stringify(body)});const c=res.headers.get('set-cookie');if(c)cookie=c.split(';')[0];const data=await res.json();if(Array.isArray(status)){assert.ok(status.includes(res.status),route+' '+res.status+' '+JSON.stringify(data));return {status:res.status,data}}assert.equal(res.status,status,route+' '+JSON.stringify(data));return data}}}
-async function wait(){for(let i=0;i<100;i++){if(child.exitCode!==null)throw Error('Server exited');try{const r=await fetch(base+'/health');if(r.ok)return}catch{}await new Promise(r=>setTimeout(r,200))}throw Error('Server startup timed out')}
+function client(){let cookie='';return {async call(route,body,status=200,endpoint=base){const res=await fetch(endpoint+route,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(cookie?{Cookie:cookie}:{})},body:body===undefined?undefined:JSON.stringify(body)});const c=res.headers.get('set-cookie');if(c)cookie=c.split(';')[0];const data=await res.json();if(Array.isArray(status)){assert.ok(status.includes(res.status),route+' '+res.status+' '+JSON.stringify(data));return {status:res.status,data}}assert.equal(res.status,status,route+' '+JSON.stringify(data));return data}}}
+async function wait(proc=child,endpoint=base){for(let i=0;i<100;i++){if(proc.exitCode!==null||proc.signalCode!==null)throw Error('Server exited');try{const r=await fetch(endpoint+'/health');if(r.ok)return}catch{}await new Promise(r=>setTimeout(r,200))}throw Error('Server startup timed out')}
 test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
   const tables=await pool.query("SELECT count(*)::int AS n FROM information_schema.tables WHERE table_schema='public'");assert.equal(tables.rows[0].n,0,'Test DB must be empty; existing data is never deleted');
   child=spawn(process.execPath,['server.js'],{cwd:path.resolve(__dirname,'..'),env:{...process.env,DATABASE_URL:database,BETA_ACCESS_CODE:code,ADMIN_ACCESS_CODE:adminCode,PORT:String(port),NODE_ENV:'test',ROOMVERSE_ENABLED:'false',ROOMVERSE_PILOT_USER_IDS:''},stdio:['ignore','inherit','inherit']});
@@ -50,6 +50,7 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
     await t.test('ROOMVERSE disabled configuration and repeatable schema',async()=>{
       await client().call('/api/roomverse/config',undefined,401);
       assert.deepEqual(await A.call('/api/roomverse/config'),{enabled:false});
+      await A.call('/api/roomverse/me',undefined,404);await A.call('/api/roomverse/kingdoms',{},404);
       const rv=require('../roomverse'),{randomUUID}=require('node:crypto');
       await rv.migrate(pool);
       const id=randomUUID(),other=randomUUID(),op=randomUUID(),db=await pool.connect();
@@ -71,6 +72,38 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
         assert.equal((await db.query('SELECT gold FROM rv_resources WHERE kingdom_id=$1',[id])).rows[0].gold,200);
         assert.equal((await db.query('SELECT count(*)::int AS n FROM rv_room_links WHERE event_id=$1',[room])).rows[0].n,0);
       }finally{await db.query('ROLLBACK');db.release()}
+    });
+    await t.test('ROOMVERSE enabled pilot founding, retries, permissions and room independence',async()=>{
+      const endpoint='http://127.0.0.1:18743',extra=spawn(process.execPath,['server.js'],{cwd:path.resolve(__dirname,'..'),env:{...process.env,DATABASE_URL:database,BETA_ACCESS_CODE:code,ADMIN_ACCESS_CODE:adminCode,PORT:'18743',NODE_ENV:'test',ROOMVERSE_ENABLED:'true',ROOMVERSE_PILOT_USER_IDS:a.id+','+b.id},stdio:['ignore','inherit','inherit']});
+      const {randomUUID}=require('node:crypto');
+      const call=(who,route,body,status=200)=>who.call('/api/roomverse'+route,body,status,endpoint);
+      try{
+        await wait(extra,endpoint);
+        assert.deepEqual(await call(A,'/config'),{enabled:true});assert.deepEqual(await call(C,'/config'),{enabled:false});
+        await call(client(),'/me',undefined,401);await call(C,'/me',undefined,404);await call(C,'/kingdoms',{},404);
+        assert.deepEqual(await call(A,'/me'),{kingdom:null});
+        const room=(await A.call('/api/live/create',{title:'Fictional founding room',topic:'social',duration:30,capacity:6,language:'ru',synthetic:true},201)).id;
+        const payload={name:'  Синтетическое   царство  ',description:'Fictional test only',visibility:'invite',language:'ru',emblem:'oak',eventId:room,nonce:randomUUID()};
+        await call(B,'/kingdoms',payload,403);await call(A,'/kingdoms',{...payload,gold:9999},400);
+        const results=await Promise.all([call(A,'/kingdoms',payload,[200,201]),call(A,'/kingdoms',payload,[200,201])]);
+        assert.deepEqual(results.map(r=>r.status).sort(),[200,201]);assert.deepEqual(results[0].data,results[1].data);
+        const kingdom=results[0].data.kingdom;
+        assert.equal(kingdom.name,'Синтетическое царство');assert.equal(kingdom.role,'governor');assert.equal(kingdom.founder,true);
+        assert.deepEqual(kingdom.treasury,{gold:200,food:200,wood:200,stone:150});
+        assert.deepEqual((await call(A,'/me')).kingdom,kingdom);assert.deepEqual(await call(B,'/me'),{kingdom:null});
+        await call(A,'/kingdoms',{...payload,name:'Changed realm'},409);await call(A,'/kingdoms',{...payload,nonce:randomUUID(),eventId:null},409);
+        const ledger=await pool.query('SELECT resource,sum(delta)::int AS total,count(*)::int AS n FROM rv_ledger WHERE kingdom_id=$1 GROUP BY resource',[kingdom.id]);
+        assert.equal(ledger.rows.length,4);assert.ok(ledger.rows.every(r=>r.n===1&&r.total===kingdom.treasury[r.resource]));
+        const linked=await pool.query('SELECT kingdom_id FROM rv_room_links WHERE event_id=$1',[room]);assert.equal(linked.rows[0].kingdom_id,kingdom.id);
+        await A.call('/api/live/'+room+'/end',{});
+        await A.call('/api/events/'+room+'/delete',{});
+        assert.deepEqual((await call(A,'/me')).kingdom,kingdom);
+        const other={name:'Fictional independent realm',language:'en',visibility:'public',emblem:'tower',nonce:randomUUID()};
+        const races=await Promise.all([call(B,'/kingdoms',other,[201,409]),call(B,'/kingdoms',{...other,nonce:randomUUID()},[201,409])]);
+        assert.deepEqual(races.map(r=>r.status).sort(),[201,409]);
+        assert.notEqual((await call(B,'/me')).kingdom.id,kingdom.id);
+        assert.equal((await pool.query("SELECT count(*)::int AS n FROM rv_members WHERE status='citizen' AND user_id=$1",[b.id])).rows[0].n,1);
+      }finally{if(extra.exitCode===null&&extra.signalCode===null){await new Promise(resolve=>{extra.once('exit',resolve);extra.kill('SIGTERM')})}}
     });
     await t.test('KruGo Live room lifecycle and access control',async()=>{
       const payload={title:'Fictional live game',topic:'games',duration:30,capacity:6,language:'ru',synthetic:true};
