@@ -262,6 +262,31 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
         const secondH=randomUUID();await call(A,invitePath,{target:h.id,nonce:secondH},201);await call(A,invitePath+'/'+secondH,{action:'revoke'});await call(H,invitePath+'/'+secondH,{action:'accept'},409);
         assert.deepEqual(await call(H,'/me'),{kingdom:null});
         assert.ok((await G.call('/api/account/export')).roomverse_invitations.some(i=>i.id===inviteNonce&&i.status==='accepted'));
+        const buildPath='/kingdoms/'+kingdom.id+'/buildings',buildNonce=randomUUID();
+        const beforeBuild=(await call(A,'/me')).kingdom;
+        await call(G,buildPath,{kind:'farm',slot:1,nonce:randomUUID()},403);await call(B,buildPath,{kind:'farm',slot:1,nonce:randomUUID()},404);
+        await call(A,buildPath,{kind:'farm',slot:1,nonce:randomUUID(),cost:0},400);
+        const duplicateBuild=await Promise.all([call(A,buildPath,{kind:'farm',slot:1,nonce:buildNonce},[200,201]),call(A,buildPath,{kind:'farm',slot:1,nonce:buildNonce},[200,201])]);
+        assert.deepEqual(duplicateBuild.map(x=>x.status).sort(),[200,201]);const farm=duplicateBuild[0].data.building_id;assert.equal(duplicateBuild[1].data.building_id,farm);
+        assert.equal((await call(A,'/me')).kingdom.treasury.wood,beforeBuild.treasury.wood-50);
+        await call(A,buildPath,{kind:'quarry',slot:2,nonce:buildNonce},409);
+        await call(A,buildPath,{kind:'quarry',slot:2,nonce:randomUUID()},409);
+        await call(G,buildPath+'/'+farm+'/complete',{},409);await call(B,buildPath+'/'+farm+'/complete',{},404);
+        // Synthetic fixture: age the server clock values, never production data.
+        await pool.query("UPDATE rv_buildings SET build_started_at=now()-interval '11 minutes',ready_at=now()-interval '1 minute' WHERE id=$1",[farm]);
+        assert.equal((await call(A,'/me')).kingdom.buildings[0].can_complete,true);
+        const completions=await Promise.all([call(A,buildPath+'/'+farm+'/complete',{}),call(G,buildPath+'/'+farm+'/complete',{})]);
+        assert.ok(completions.every(x=>x.kingdom.xp===beforeBuild.xp+20));assert.equal((await call(A,'/me')).kingdom.buildings[0].status,'completed');
+        await call(A,buildPath,{kind:'farm',slot:2,nonce:randomUUID()},409);await call(A,buildPath,{kind:'quarry',slot:1,nonce:randomUUID()},409);
+        const concurrentBuilds=await Promise.all([call(A,buildPath,{kind:'sawmill',slot:2,nonce:randomUUID()},[201,409]),call(A,buildPath,{kind:'quarry',slot:3,nonce:randomUUID()},[201,409])]);assert.deepEqual(concurrentBuilds.map(x=>x.status).sort(),[201,409]);
+        const secondBuilding=concurrentBuilds.find(x=>x.status===201).data.building_id;
+        await pool.query("UPDATE rv_buildings SET build_started_at=now()-interval '11 minutes',ready_at=now()-interval '1 minute' WHERE id=$1",[secondBuilding]);await call(A,buildPath+'/'+secondBuilding+'/complete',{});
+        const finalBuild=(await call(A,'/me')).kingdom;assert.equal(finalBuild.xp,beforeBuild.xp+40);
+        await call(A,buildPath,{kind:'townhall',slot:4,nonce:randomUUID()},409);
+        assert.deepEqual((await call(A,'/me')).kingdom,finalBuild);
+        const buildLedger=await pool.query('SELECT resource,sum(delta)::int AS total FROM rv_ledger WHERE kingdom_id=$1 GROUP BY resource',[kingdom.id]);assert.ok(buildLedger.rows.every(x=>x.total===finalBuild.treasury[x.resource]));
+        assert.equal((await pool.query("SELECT count(*)::int AS n FROM rv_audit WHERE kingdom_id=$1 AND action='construction_completed'",[kingdom.id])).rows[0].n,2);
+
 
 
 
