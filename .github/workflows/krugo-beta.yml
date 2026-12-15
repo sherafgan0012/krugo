@@ -53,4 +53,5 @@ jobs:
       - run: npm install --no-save --package-lock=false playwright@1.58.2
       # Browser binaries and OS dependencies are provided by the version-matched image.
       - run: npx playwright install chromium
+      - run: node tests/roomverse-layout.cjs
       - run: node tests/layout.cjs

@@ -10,7 +10,7 @@ function rvEnsure(){
  if(rvState?.owner!==me.id)rvState={owner:me.id,access:null,configBusy:false,status:'idle',kingdom:null,room:null,draft:{name:'',description:'',visibility:'invite',language:lang,emblem:'oak',attach:false},attempt:null,submitting:false,error:''};
  return rvState;
 }
-const rvCurrent=s=>rvState===s&&me?.id===s.owner;
+const rvCurrent=s=>!!s&&rvState===s&&me?.id===s.owner;
 const rvOnPage=()=>tab==='profile'&&profileSection==='roomverse';
 function rvGlyph(path){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>'}
 function rvShield(emblem){const preset=rvEmblems[emblem]||rvEmblems.oak;return '<span class="rv-shield">'+rvGlyph(preset[2])+'</span>'}
@@ -46,6 +46,7 @@ function rvPageContent(){
  const s=rvState;
  const back='<button type="button" class="rv-back" data-rv-back>‹ '+t(s?.room?'Back to room':'Back to profile',s?.room?'Назад в комнату':'Назад в профиль')+'</button>';
  const frame=body=>back+'<div class="rv-brand"><span>ROOMVERSE</span><small>'+t('PRIVATE PILOT','ЗАКРЫТЫЙ ТЕСТ')+'</small></div>'+body;
+ if(s?.access===null&&s.status==='error')return frame('<div class="rv-notice" role="alert">'+esc(rvError(s.error))+'<button type="button" data-rv-refresh>'+t('Try again','Повторить')+'</button></div>');
  if(!s||s.access!==true)return frame('<div class="rv-notice" role="status">'+t('The private pilot is unavailable.','Закрытый тест недоступен.')+'</div>');
  if(s.status==='loading'||s.status==='idle')return frame('<div class="rv-notice" role="status">'+t('Loading your kingdom…','Загрузка королевства…')+'</div>');
  if(s.status==='error')return frame('<div class="rv-notice" role="alert">'+esc(rvError(s.error))+'<button type="button" data-rv-refresh>'+t('Try again','Повторить')+'</button></div>');
@@ -102,7 +103,7 @@ async function rvSubmit(form){
  finally{if(rvCurrent(s)){s.submitting=false;rvPaint()}}
 }
 document.addEventListener('input',ev=>{const f=ev.target.closest('#rv-found');if(f&&rvState&&!rvState.submitting)rvRead(f,rvState)});
-document.addEventListener('change',ev=>{const f=ev.target.closest('#rv-found');if(f&&rvState&&!rvState.submitting)rvRead(f,rvState)});
+document.addEventListener('change',ev=>{const f=ev.target.closest('#rv-found');if(f&&rvState&&!rvState.submitting){rvRead(f,rvState);if(ev.target.name==='emblem'){const shield=$('rv-page')?.querySelector('.rv-found-hero>.rv-shield');if(shield)shield.innerHTML=rvGlyph((rvEmblems[rvState.draft.emblem]||rvEmblems.oak)[2])}}});
 document.addEventListener('click',ev=>{
  const b=ev.target.closest('[data-rv-open],[data-rv-back],[data-rv-refresh]');if(!b)return;
  ev.stopImmediatePropagation();
