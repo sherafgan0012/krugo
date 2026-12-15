@@ -53,7 +53,8 @@ const server=createServer(async(req,res)=>{const u=new URL(req.url,'http://local
   assert.equal(await page.locator('#rv-found [name="name"]').evaluate(el=>getComputedStyle(el).fontSize),'16px');
   await page.locator('#rv-found [name="name"]').fill('Fictional <realm>');
   await page.locator('#rv-found [name="description"]').fill('Synthetic kingdom description');
-  await page.locator('#rv-found [name="emblem"][value="mountain"]').check();
+  await page.locator('.rv-emblem-choice:has([name="emblem"][value="mountain"])').click();
+  assert.equal(await page.locator('#rv-found [name="emblem"][value="mountain"]').isChecked(),true);
   await page.locator('#rv-found [name="language"]').selectOption('any');
   await page.locator('#rv-found [name="attach"]').check();
   await fit('founding form');
