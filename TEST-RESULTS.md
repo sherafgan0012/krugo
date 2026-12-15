@@ -12,3 +12,6 @@ Session review: https://github.com/sherafgan0012/krugo/actions/runs/49442199167 
 Discovery candidate e44cb6f: https://github.com/sherafgan0012/krugo/actions/runs/49442320281 (queued when checked).
 ## Blocker
 Local git ls-remote failed DNS: Could not resolve host github.com. GitHub connector read/write and Actions available. No native local full checkout, no screenshots or database instance used this session. CI must complete on exact candidate source; do not treat supplemental evidence as full verification.
+
+## CI follow-up, candidate e44cb6f
+GitHub Actions run 49442320281 integration job completed successfully: native npm run check and npm run test:integration on disposable PostgreSQL both passed; integration suite 19/19. Layout job in_progress. See https://github.com/sherafgan0012/krugo/actions/runs/49442320281. Full production release remains blocked on unresolved milestones and real-device validation.
