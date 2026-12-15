@@ -149,6 +149,25 @@ CREATE UNIQUE INDEX IF NOT EXISTS rv_invitations_pending_pair ON rv_invitations(
 CREATE INDEX IF NOT EXISTS rv_invitations_user_idx ON rv_invitations(user_id,status,created_at DESC);
 CREATE INDEX IF NOT EXISTS rv_invitations_kingdom_idx ON rv_invitations(kingdom_id,status,created_at DESC);
 
+CREATE TABLE IF NOT EXISTS rv_professions (
+ user_id text PRIMARY KEY REFERENCES beta_users(id),
+ profession text NOT NULL CHECK (profession IN ('farmer','miner','woodcutter','merchant')),
+ changed_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS rv_profession_requests (
+ user_id text NOT NULL REFERENCES beta_users(id),
+ nonce uuid NOT NULL,
+ kingdom_id uuid NOT NULL REFERENCES rv_kingdoms(id),
+ profession text NOT NULL CHECK (profession IN ('farmer','miner','woodcutter','merchant')),
+ changed_at timestamptz NOT NULL,
+ created_at timestamptz NOT NULL DEFAULT now(),
+ PRIMARY KEY(user_id,nonce)
+);
+-- Preserve any previously assigned profession; account-level cooldown cannot be reset by leaving a realm.
+INSERT INTO rv_professions(user_id,profession)
+ SELECT DISTINCT ON (user_id) user_id,profession FROM rv_members
+ WHERE profession IS NOT NULL ORDER BY user_id,(status='citizen') DESC,joined_at DESC NULLS LAST,kingdom_id
+ ON CONFLICT (user_id) DO NOTHING;
 CREATE TABLE IF NOT EXISTS rv_actions (
  id uuid PRIMARY KEY,
  kingdom_id uuid NOT NULL REFERENCES rv_kingdoms(id),
@@ -205,7 +224,7 @@ function kingdomSlug(name,id){
 }
 function problem(status,code){return Object.assign(Error(code),{status,code})}
 async function ownKingdom(db,uid,id=null){
- const q=await db.query("SELECT k.id,k.slug,k.name,k.description,k.visibility,k.language,k.emblem,k.xp,k.level,k.version,m.role,m.profession,m.reputation,(SELECT count(*)::int FROM rv_actions a WHERE a.user_id=$1 AND a.day_utc=(now() AT TIME ZONE 'UTC')::date) AS actions_used,(k.founder_id=$1) AS founder,r.gold,r.food,r.wood,r.stone,COALESCE((SELECT jsonb_agg(jsonb_build_object('slot',p.slot,'terrain',p.terrain) ORDER BY p.slot) FROM rv_plots p WHERE p.kingdom_id=k.id),'[]'::jsonb) AS plots FROM rv_members m JOIN rv_kingdoms k ON k.id=m.kingdom_id JOIN rv_resources r ON r.kingdom_id=k.id WHERE m.user_id=$1 AND m.status='citizen' AND k.status='active' AND ($2::uuid IS NULL OR k.id=$2)",[uid,id]);
+ const q=await db.query("SELECT k.id,k.slug,k.name,k.description,k.visibility,k.language,k.emblem,k.xp,k.level,k.version,m.role,COALESCE(pr.profession,m.profession) AS profession,pr.changed_at AS profession_changed_at,(pr.changed_at IS NULL OR pr.changed_at+interval '168 hours'<=now()) AS profession_can_change,m.reputation,(SELECT count(*)::int FROM rv_actions a WHERE a.user_id=$1 AND a.day_utc=(now() AT TIME ZONE 'UTC')::date) AS actions_used,(k.founder_id=$1) AS founder,r.gold,r.food,r.wood,r.stone,COALESCE((SELECT jsonb_agg(jsonb_build_object('slot',p.slot,'terrain',p.terrain) ORDER BY p.slot) FROM rv_plots p WHERE p.kingdom_id=k.id),'[]'::jsonb) AS plots FROM rv_members m JOIN rv_kingdoms k ON k.id=m.kingdom_id JOIN rv_resources r ON r.kingdom_id=k.id LEFT JOIN rv_professions pr ON pr.user_id=m.user_id WHERE m.user_id=$1 AND m.status='citizen' AND k.status='active' AND ($2::uuid IS NULL OR k.id=$2)",[uid,id]);
  const row=q.rows[0];if(!row)return null;
  const {gold,food,wood,stone,...kingdom}=row;
  return {...kingdom,treasury:{gold,food,wood,stone}};
@@ -512,7 +531,7 @@ async function gatherResource(pool,uid,id,body){
  const {resource,nonce}=input;
  return transaction(pool,async c=>{
   const actor=(await accountLocks(c,[uid])).get(uid);if(!actor?.eligible||!actor.signed_in)throw problem(403,'account_unavailable');
-  const realm=(await c.query("SELECT k.id,k.xp,m.profession FROM rv_kingdoms k JOIN rv_members m ON m.kingdom_id=k.id AND m.user_id=$1 AND m.status='citizen' WHERE k.id=$2 AND k.status='active' FOR UPDATE OF k",[uid,id])).rows[0];
+  const realm=(await c.query("SELECT k.id,k.xp,COALESCE(pr.profession,m.profession) AS profession FROM rv_kingdoms k JOIN rv_members m ON m.kingdom_id=k.id AND m.user_id=$1 AND m.status='citizen' LEFT JOIN rv_professions pr ON pr.user_id=m.user_id WHERE k.id=$2 AND k.status='active' FOR UPDATE OF k",[uid,id])).rows[0];
   if(!realm)throw problem(404,'kingdom_unavailable');
   const previous=(await c.query('SELECT kingdom_id,resource,amount,xp,day_utc::text AS day FROM rv_actions WHERE user_id=$1 AND nonce=$2',[uid,nonce])).rows[0];
   if(previous){if(previous.kingdom_id!==realm.id||previous.resource!==resource)throw problem(409,'nonce_conflict');return {result:{resource,amount:previous.amount,xp:previous.xp,day:previous.day},kingdom:await ownKingdom(c,uid,id),replayed:true}}
@@ -529,6 +548,36 @@ async function gatherResource(pool,uid,id,body){
   return {result:{resource,amount,xp,day},kingdom:await ownKingdom(c,uid,id),replayed:false};
  });
 }
+const PROFESSIONS=Object.freeze(['farmer','miner','woodcutter','merchant']);
+function professionInput(body){
+ if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length!==2||!PROFESSIONS.includes(body.profession)||typeof body.nonce!=='string'||!UUID.test(body.nonce))return null;
+ return {profession:body.profession,nonce:body.nonce.toLowerCase()};
+}
+function professionDecision(current,next,canChange){
+ if(!PROFESSIONS.includes(next))throw problem(400,'invalid_profession');
+ if(current===next)return false;
+ if(current&&!canChange)throw problem(409,'profession_cooldown');
+ return true;
+}
+async function chooseProfession(pool,uid,id,body){
+ const input=professionInput(body);if(!input||!validKingdom(id))throw problem(400,'invalid_profession');
+ const {profession,nonce}=input;
+ return transaction(pool,async c=>{
+  const actor=(await accountLocks(c,[uid])).get(uid);if(!actor?.eligible||!actor.signed_in)throw problem(403,'account_unavailable');
+  const realm=(await c.query("SELECT k.id FROM rv_kingdoms k JOIN rv_members m ON m.kingdom_id=k.id AND m.user_id=$1 AND m.status='citizen' WHERE k.id=$2 AND k.status='active' FOR UPDATE OF k",[uid,id])).rows[0];
+  if(!realm)throw problem(404,'kingdom_unavailable');
+  const prior=(await c.query('SELECT kingdom_id,profession,changed_at FROM rv_profession_requests WHERE user_id=$1 AND nonce=$2',[uid,nonce])).rows[0];
+  if(prior){if(prior.kingdom_id!==realm.id||prior.profession!==profession)throw problem(409,'nonce_conflict');return {result:{profession,changed_at:prior.changed_at},kingdom:await ownKingdom(c,uid,id),replayed:true}}
+  const current=(await c.query("SELECT profession,changed_at,changed_at+interval '168 hours'<=now() AS can_change FROM rv_professions WHERE user_id=$1 FOR UPDATE",[uid])).rows[0];
+  const changed=professionDecision(current?.profession,profession,current?.can_change);
+  // A no-op never extends cooldown; persist nonce even when reselecting current role.
+  const row=changed?(await c.query("INSERT INTO rv_professions(user_id,profession,changed_at) VALUES($1,$2,now()) ON CONFLICT(user_id) DO UPDATE SET profession=EXCLUDED.profession,changed_at=EXCLUDED.changed_at RETURNING profession,changed_at",[uid,profession])).rows[0]:current;
+  await c.query("UPDATE rv_members SET profession=$3 WHERE kingdom_id=$1 AND user_id=$2",[id,uid,profession]);
+  await c.query("INSERT INTO rv_profession_requests(user_id,nonce,kingdom_id,profession,changed_at) VALUES($1,$2,$3,$4,$5)",[uid,nonce,id,profession,row.changed_at]);
+  if(changed)await c.query("INSERT INTO rv_audit(kingdom_id,actor_id,action,target) VALUES($1,$2,'profession_selected',$3)",[id,uid,profession]);
+  return {result:{profession,changed_at:row.changed_at},kingdom:await ownKingdom(c,uid,id),replayed:false};
+ });
+}
 function register(app,pool,auth,config=pilotConfig()){
  const guard=(req,res,next)=>allowed(req.user,config)?next():res.status(404).json({error:'roomverse_unavailable'});
  app.get('/api/roomverse/config',auth,(req,res)=>res.json({enabled:allowed(req.user,config)}));
@@ -536,6 +585,7 @@ function register(app,pool,auth,config=pilotConfig()){
  app.get('/api/roomverse/kingdoms',auth,guard,async(req,res)=>{try{res.json(await discoverKingdoms(pool,req.user.id,req.query))}catch(e){if(e.status)return res.status(e.status).json({error:e.code});throw e}});
 
  const handle=fn=>async(req,res)=>{try{await fn(req,res)}catch(e){if(e.status)return res.status(e.status).json({error:e.code});if(e.code==='23505')return res.status(409).json({error:'membership_conflict'});throw e}};
+ app.post('/api/roomverse/kingdoms/:id/profession',auth,guard,handle(async(req,res)=>{const r=await chooseProfession(pool,req.user.id,req.params.id,req.body);res.status(r.replayed?200:201).json({result:r.result,kingdom:r.kingdom})}));
  app.post('/api/roomverse/kingdoms/:id/actions',auth,guard,handle(async(req,res)=>{const r=await gatherResource(pool,req.user.id,req.params.id,req.body);res.status(r.replayed?200:201).json({result:r.result,kingdom:r.kingdom})}));
  app.get('/api/roomverse/kingdoms/:id/ledger',auth,guard,handle(async(req,res)=>res.json(await ownLedger(pool,req.user.id,req.params.id,req.query))));
  app.get('/api/roomverse/applications',auth,guard,handle(async(req,res)=>res.json(await ownApplications(pool,req.user.id))));
@@ -553,4 +603,4 @@ function register(app,pool,auth,config=pilotConfig()){
   catch(e){if(e.status)return res.status(e.status).json({error:e.code});if(e.code==='23505')return res.status(409).json({error:'kingdom_conflict'});throw e}
  });
 }
-module.exports={gatherInput,gatherReward,gatherResource,ledgerInput,ownLedger,DEFAULTS,LEVELS,EMBLEMS,levelForXp,utcDay,pilotConfig,allowed,migrate,register,foundingInput,kingdomSlug,foundKingdom,ownKingdom,discoveryInput,discoverKingdoms,applicationInput,decisionInput,applyCitizenship,decideCitizenship,leaveInput,leaveKingdom,accountDeleted,invitationInput,invitationDecision,sendInvitation,decideInvitation};
+module.exports={professionInput,professionDecision,chooseProfession,gatherInput,gatherReward,gatherResource,ledgerInput,ownLedger,DEFAULTS,LEVELS,EMBLEMS,levelForXp,utcDay,pilotConfig,allowed,migrate,register,foundingInput,kingdomSlug,foundKingdom,ownKingdom,discoveryInput,discoverKingdoms,applicationInput,decisionInput,applyCitizenship,decideCitizenship,leaveInput,leaveKingdom,accountDeleted,invitationInput,invitationDecision,sendInvitation,decideInvitation};
