@@ -27,6 +27,7 @@ const server=createServer(async(req,res)=>{const u=new URL(req.url,'http://local
    const request=route.request(),pathname=new URL(request.url()).pathname;
    if(pathname.endsWith('/config'))return route.fulfill({json:{enabled:true}});
    if(pathname.endsWith('/me'))return route.fulfill({json:{kingdom}});
+   if(kingdom&&pathname==='/api/roomverse/kingdoms/'+kingdom.id+'/ledger'){const after=new URL(request.url()).searchParams.get('after');const entry={id:after?'second':'first',resource:after?'wood':'gold',delta:200,reason:'founding',created_at:'2026-12-15T00:00:00Z'};return route.fulfill({json:{entries:[entry],nextCursor:after?null:'first'}})}
    if(pathname==='/api/roomverse/invitations')return route.fulfill({json:{invitations:inbound}});
    if(inbound.length&&pathname==='/api/roomverse/kingdoms/'+inbound[0].kingdom_id+'/invitations/'+inbound[0].id){assert.equal(request.postDataJSON().action,'decline');const invitation={...inbound[0],status:'declined'};inbound=[];return route.fulfill({json:{invitation}})}
    if(kingdom&&pathname==='/api/roomverse/kingdoms/'+kingdom.id+'/invitations'){if(request.method()==='GET')return route.fulfill({json:{candidates:[candidate]}});const body=request.postDataJSON();assert.equal(body.target,candidate.id);candidate.invitation_id=body.nonce;return route.fulfill({status:201,json:{invitation:{id:body.nonce,status:'pending'}}})}
@@ -41,7 +42,7 @@ const server=createServer(async(req,res)=>{const u=new URL(req.url,'http://local
    if(pathname.endsWith('/kingdoms')&&request.method()==='POST'){
     const body=request.postDataJSON();requests.push(body);
     if(requests.length===1)return route.fulfill({status:503,json:{error:'network'}});
-    kingdom={id:'00000000-0000-4000-8000-000000000001',name:body.name,description:body.description,language:body.language,visibility:body.visibility,emblem:body.emblem,role:'governor',founder:true,xp:0,level:1,treasury:{gold:200,food:200,wood:200,stone:150}};
+    kingdom={id:'00000000-0000-4000-8000-000000000001',name:body.name,description:body.description,language:body.language,visibility:body.visibility,emblem:body.emblem,role:'governor',founder:true,xp:0,level:1,plots:Array.from({length:9},(_,i)=>({slot:i+1,terrain:['forest','meadow','mountain'][i%3]})),treasury:{gold:200,food:200,wood:200,stone:150}};
     return route.fulfill({status:201,json:{kingdom}});
    }
    return route.fulfill({status:404,json:{error:'unavailable'}});
@@ -88,9 +89,13 @@ const server=createServer(async(req,res)=>{const u=new URL(req.url,'http://local
   assert.equal(await page.locator('#rv-page realm').count(),0);
   for(const [key,value] of Object.entries(kingdom.treasury))assert.equal(await page.locator('[data-rv-resource="'+key+'"] b').textContent(),String(value));
   await page.locator('.rv-terrain-options summary').first().click();assert.equal(await page.locator('.rv-terrain-options details').first().getAttribute('open'),'');
-  assert.equal(await page.locator('.rv-terrain-options details').count(),4);await fit('settlement preview');
+  assert.equal(await page.locator('.rv-terrain-options details').count(),9);assert.equal(await page.locator('[data-rv-plot="9"]').count(),1);await fit('saved settlement');
   await page.locator('.rv-terrain-options summary').first().click();
   await fit('treasury');
+  await page.locator('[data-rv-members-view="ledger"]').click();await page.locator('.rv-ledger-row').waitFor();
+  assert.equal(await page.locator('.rv-ledger-row strong').textContent(),'+200');await page.locator('[data-rv-members-more]').click();
+  await page.waitForFunction(()=>document.querySelectorAll('.rv-ledger-row').length===2);await fit('treasury history');
+  await page.locator('[data-rv-members-view="home"]').click();await page.locator('[data-rv-plot="9"]').waitFor();
   await page.locator('[data-rv-members-view="invite-send"]').click();await page.locator('[data-rv-members-action="invite"]:enabled').waitFor();await fit('invite citizens');
   await page.locator('[data-rv-members-action="invite"]').click();await page.locator('[data-rv-members-action="revoke-invite"]:enabled').waitFor();assert.match(candidate.invitation_id,/^[a-f0-9-]{36}$/);
   await page.locator('[data-rv-members-action="revoke-invite"]').click();await page.locator('[data-rv-members-action="invite"]:enabled').waitFor();assert.equal(candidate.invitation_id,null);
