@@ -1564,3 +1564,44 @@ body.room-focused .threadpage,body.room-focused .thread.open,body.room-focused .
 .im-inbox .ui-filters{display:flex;gap:6px;overflow-x:auto}.im-inbox .ui-filters button{flex:0 0 auto;min-width:64px;border-radius:99px;padding:7px 14px}
 @media(min-width:761px){body.room-focused .lv-screen:has(#livevideo:not([hidden])) .lv-body{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}body.room-focused .lv-screen:has(#livevideo:not([hidden])) .lv-media{max-height:none;border-right:1px solid var(--line)}body.room-focused .lv-screen:has(#livevideo:not([hidden])) .lv-stage{flex:1;height:auto}body.room-focused .lv-screen:not(:has(#livevideo:not([hidden]))) .lv-chat{max-width:780px;width:100%;margin:auto;min-height:0;height:100%}}
 @media(max-width:680px){.lv-screen{--chat-space:10px}.lv-screen .lv-top,.dm-focus .dm-header,.club-page .cc-header{padding-inline:7px;gap:5px}.lv-top :is(.lv-back,.lv-info,.chat-search-button){width:32px;flex-basis:32px;padding:5px}.lv-top .lr-art{width:34px;height:34px}.lv-top .lr-hostcopy b{font-size:15px}.lv-screen .lv-bottom,.dm-focus .dm-bottom,.club-page .cc-composer{padding-inline:8px}.lv-screen .gi-chat-card{margin-left:0}.lv-screen .lv-media .voice-box{max-height:20dvh}}
+
+/* Unified chat composition: one row, one floating action panel, grouped messages. */
+body:is(.room-focused,.dm-focused,.club-focused) #app{display:block!important;position:relative}
+body:is(.room-focused,.dm-focused,.club-focused) #app>.error:empty{display:none}
+body:is(.room-focused,.dm-focused,.club-focused) #app>.error:not(:empty){position:absolute;bottom:74px;left:12px;right:12px;z-index:6;background:var(--surface);padding:8px;border:1px solid var(--line);border-radius:8px}
+:is(.lv-screen,.dm-focus,.club-page) .kc-composer{display:flex;flex-direction:column;gap:4px;position:relative;isolation:isolate}
+:is(.lv-screen,.dm-focus,.club-page) .kc-row{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:6px;align-items:end;width:100%;margin:0}
+:is(.lv-screen,.dm-focus,.club-page) .kc-row .kc-round,:is(.lv-screen,.dm-focus,.club-page) .kc-row .kc-send{width:44px;height:44px;min-width:44px;margin:0;box-shadow:none}
+:is(.lv-screen,.dm-focus,.club-page) .kc-row .kc-input{width:100%;min-width:0;min-height:44px;margin:0}
+:is(.lv-screen,.dm-focus,.club-page) .kc-row .kc-input textarea{width:100%;min-width:0;margin:0;max-height:96px;font-size:16px;line-height:20px}
+:is(.lv-screen,.dm-focus,.club-page) .kc-row svg{width:21px;height:21px}
+:is(.lv-screen,.dm-focus,.club-page) .kc-round[aria-expanded=true] svg{transform:rotate(45deg)}
+:is(.lv-screen,.dm-focus,.club-page) .kc-panel{position:relative;max-height:min(34dvh,260px);overflow-y:auto;overflow-x:hidden;margin:0 0 4px;box-shadow:none;border:1px solid var(--line);border-radius:14px;padding:10px}
+.kc-sheet-title{font-size:11px;font-weight:650;color:var(--muted);padding:0 3px 7px;line-height:1.3}
+:root[data-palette] :is(.lv-screen,.dm-focus,.club-page) .kc-tools .kc-tool{min-height:58px;font-size:11px;gap:4px;padding:6px 3px}
+.lv-screen .kc-room-tools{gap:4px;padding-top:8px}
+:root[data-palette] .lv-screen .kc-room-tools .lr-action,.lv-screen .kc-room-tools .lv-popover summary{background:var(--soft);color:var(--ink);min-height:36px;font-size:11px}
+.lv-screen .lv-chat #messages{display:flex;flex-direction:column;gap:0;padding:12px 14px}
+.lv-screen .lc-date{align-self:center;flex:none;color:var(--muted);font-size:11px;margin:10px 0 12px}
+.lv-screen .lc-comment{display:grid;grid-template-columns:32px minmax(0,1fr);align-items:start;gap:9px;padding:6px 0}
+.lv-screen .lc-comment.lc-continued{padding-top:0;padding-bottom:2px}
+.lv-screen .lc-continued .lc-avatar{visibility:hidden}
+.lv-screen .lc-continued .lc-author{display:none}
+.lv-screen .lc-copy{min-width:0;display:grid;gap:2px}
+.lv-screen .lc-author .nametap{font-size:12px;line-height:1.4;padding:0;min-height:0}
+.lv-screen .lc-comment .chatbubble{font-size:15px;line-height:1.45;max-width:100%;width:fit-content}
+.lv-screen .lc-comment .chatmeta{margin-left:6px;font-size:10px;font-weight:400;opacity:.8}
+.lv-screen .lc-comment .chatreactionbadge{width:fit-content}
+.lv-screen .lc-avatar{width:32px;height:32px}
+.lv-screen .lv-top .lr-hostcopy .lv-room-meta{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv-screen .lv-top,.dm-focus .dm-header,.club-page .cc-header{box-shadow:none;border-bottom:1px solid var(--line)}
+.dm-focus .dm-row .chatbubble{width:fit-content;max-width:100%}
+.dm-focus .dm-row .chatmeta{justify-content:flex-end;gap:4px}
+.dm-focus .dm-row.dm-continued{margin-top:0}
+.dm-focus .dm-row.dm-continued.received .chatbubble{border-top-left-radius:5px}
+.dm-focus .dm-row.dm-continued.mine .chatbubble{border-top-right-radius:5px}
+.dm-focus .dm-row.dm-followed.received .chatbubble{border-bottom-left-radius:5px}
+.dm-focus .dm-row.dm-followed.mine .chatbubble{border-bottom-right-radius:5px}
+.club-page .cc-copy p{line-height:1.48}
+.lv-screen .gi-chat-card{width:min(calc(100% - 41px),340px);max-width:100%;margin:8px 0 8px 41px}
+@media(max-width:680px){.lv-screen .lv-chat #messages{padding:10px 11px}.lv-screen .gi-chat-card{width:min(100%,340px);margin-left:0}.lv-screen .lv-bottom,.dm-focus .dm-bottom,.club-page .cc-composer{padding-inline:9px}.lv-screen .lv-top,.dm-focus .dm-header,.club-page .cc-header{min-height:56px}}
