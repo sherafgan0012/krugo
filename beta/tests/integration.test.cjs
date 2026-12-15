@@ -392,6 +392,19 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
       const casual=(await A.call(ep,{action:'create',kind:'chess',timeControl:'unlimited',chessRules:{color:'white'}})).game;await B.call(ep,{action:'join',game_id:casual.id});await A.call(ep,{action:'start',game_id:casual.id});await B.call(ep,{action:'chess_resign',game_id:casual.id,ply:0});assert.equal((await A.call(stats)).self.rating,1016);
     });
     await t.test('chat, unread markers, polls and plan changes',async()=>{
+      const groupController=new AbortController();let groupReader;
+      try{
+        const denied=await client().stream(route(event,'chat-stream'),groupController.signal);assert.equal(denied.status,401);
+        const stream=await B.stream(route(event,'chat-stream'),groupController.signal);assert.equal(stream.status,200);
+        groupReader=stream.body.getReader();
+        const until=async needle=>{let text='';const timeout=setTimeout(()=>groupController.abort(),4000);try{while(!text.includes(needle)){const chunk=await groupReader.read();assert.equal(chunk.done,false);text+=new TextDecoder().decode(chunk.value)}return text}finally{clearTimeout(timeout)}};
+        await until('connected');
+        await A.call(route(event,'messages'),{message:'Fictional streamed group note'},201);
+        const signal=await until('event: chat');assert.ok(!signal.includes('Fictional streamed group note'));
+        const rows=await B.call(route(event,'messages'));assert.equal(rows.at(-1).body,'Fictional streamed group note');
+        // Keep subsequent search tests independent of the additional transport fixture.
+        await A.call(route(event,'message-action'),{action:'delete',ids:[String(rows.at(-1).id)]});
+      }finally{groupController.abort();if(groupReader)await groupReader.cancel().catch(()=>{})}
       await A.call(route(event,'messages'),{message:'Fictional hello'},201);
       assert.ok((await B.call('/api/activity-notifications')).some(n=>n.event_id===event&&n.kind==='group_message'));
       const messages=await B.call(route(event,'messages'));await B.call(route(event,'read'),{message_id:String(messages.at(-1).id)});
@@ -441,9 +454,9 @@ test('isolated multi-user beta acceptance workflow',{timeout:90000},async t=>{
         reader=stream.body.getReader();
         const readUntil=async needle=>{let text='';const timeout=setTimeout(()=>controller.abort(),4000);try{while(!text.includes(needle)){const chunk=await reader.read();assert.equal(chunk.done,false);text+=new TextDecoder().decode(chunk.value)}return text}finally{clearTimeout(timeout)}};
         await readUntil('connected');
-        await A.call(ac+'/messages',{message:'Fictional streamed private message'},201);
-        const invalidation=await readUntil('event: chat');assert.ok(!invalidation.includes('Fictional streamed private message'));
-        assert.equal((await C.call(ca+'/messages')).at(-1).body,'Fictional streamed private message');
+        await A.call(ac+'/messages',{message:'Fictional streamed note'},201);
+        const invalidation=await readUntil('event: chat');assert.ok(!invalidation.includes('Fictional streamed note'));
+        assert.equal((await C.call(ca+'/messages')).at(-1).body,'Fictional streamed note');
       }finally{controller.abort();if(reader)await reader.cancel().catch(()=>{})}
       await A.call(ac+'/messages',{message:'Fictional private message'},201);
       const dm=(await C.call(ca+'/messages')).at(-1),dmId=String(dm.id);const searchResults=await C.call(ca+'/message-search',{query:'PRIVATE',starred:false});assert.equal(searchResults.rows[0].id,dmId);await C.call(ca+'/message-search',{query:'%',starred:false},400);assert.equal((await C.call(ca+'/message-search',{query:'%%',starred:false})).rows.length,0);await B.call('/api/people/'+a.id+'/message-search',{query:'private',starred:false},403);assert.equal((await C.call(ca+'/message-context/'+dmId)).target,dmId);await C.call(ca+'/message-action',{action:'star',ids:[dmId],selected:true});assert.equal((await C.call(ca+'/message-search',{query:'',starred:true})).rows[0].id,dmId);assert.equal((await A.call(ac+'/message-search',{query:'',starred:true})).rows.length,0);
